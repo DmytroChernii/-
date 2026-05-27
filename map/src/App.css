@@ -1,0 +1,27 @@
+.app {
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.app-main {
+  position: absolute;
+  top: 64px;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+  transition: top 0.4s var(--ease), right 0.4s var(--ease), bottom 0.4s var(--ease);
+}
+
+/* When the country panel is open, the top nav slides away — let the map
+   expand upward to fill the freed space. */
+.app-main.panel-open {
+  right: 440px;
+  top: 0;
+}
+
+@media (max-width: 768px) {
+  .app-main.panel-open { right: 0; top: 0; bottom: 65vh; }
+}

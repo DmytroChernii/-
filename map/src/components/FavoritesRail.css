@@ -1,0 +1,68 @@
+.fav-rail {
+  position: absolute;
+  left: 24px;
+  bottom: 24px;
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: calc(100% - 48px);
+  z-index: 5;
+}
+
+.fav-rail-label {
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--warning);
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.fav-rail-list {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.fav-rail-list::-webkit-scrollbar { display: none; }
+
+.fav-chip {
+  display: inline-flex;
+  align-items: center;
+  background: var(--bg-elev-strong);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  overflow: hidden;
+  transition: all 0.2s var(--ease);
+}
+.fav-chip.active {
+  border-color: var(--accent);
+  background: rgba(96,165,250,0.15);
+}
+.fav-chip-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  background: transparent;
+  border: none;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+.fav-chip-flag { font-size: 14px; }
+.fav-chip-x {
+  background: transparent;
+  border: none;
+  color: var(--text-faint);
+  padding: 5px 8px 5px 0;
+  font-size: 11px;
+  transition: color 0.2s;
+}
+.fav-chip-x:hover { color: var(--negative); }
+
+@media (max-width: 768px) {
+  .fav-rail { display: none; }
+}

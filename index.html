@@ -1,0 +1,2395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Currency Exchange & Converter</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap&subset=cyrillic,latin');
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      min-height: 100vh;
+      background: #0a0a1a;
+      color: #fff;
+      overflow-x: hidden;
+    }
+
+    /* ═══════════════════════════════════
+       BACKGROUND
+    ═══════════════════════════════════ */
+    .bg-gradient {
+      position: fixed; inset: 0; z-index: 0;
+      background:
+        radial-gradient(ellipse 80% 60% at 20% 30%, rgba(59,130,246,0.15) 0%, transparent 70%),
+        radial-gradient(ellipse 60% 80% at 80% 70%, rgba(168,85,247,0.12) 0%, transparent 70%),
+        radial-gradient(ellipse 50% 50% at 50% 50%, rgba(16,185,129,0.08) 0%, transparent 70%);
+      animation: bgShift 8s ease-in-out infinite alternate;
+    }
+    @keyframes bgShift { 0% { filter: hue-rotate(0deg); } 100% { filter: hue-rotate(30deg); } }
+
+    /* ═══════════════════════════════════
+       TABS
+    ═══════════════════════════════════ */
+    .container {
+      position: relative; z-index: 1;
+      max-width: 960px; margin: 0 auto; padding: 40px 20px;
+      transition: margin-right 0.4s cubic-bezier(0.22,1,0.36,1);
+    }
+    body.panel-open .container { margin-right: 440px; }
+
+    .header { text-align: center; margin-bottom: 30px; }
+
+    .header-badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: rgba(59,130,246,0.1); border: 1px solid rgba(59,130,246,0.2);
+      border-radius: 50px; padding: 8px 20px;
+      font-size: 13px; color: #60a5fa; font-weight: 600;
+      letter-spacing: 0.5px; text-transform: uppercase; margin-bottom: 20px;
+    }
+
+    .header-badge .pulse {
+      width: 8px; height: 8px; background: #34d399;
+      border-radius: 50%; animation: pulse 2s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.5; transform: scale(0.8); }
+    }
+
+    .header h1 {
+      font-size: 44px; font-weight: 800;
+      background: linear-gradient(135deg, #fff 0%, #94a3b8 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      line-height: 1.2; margin-bottom: 12px;
+    }
+    .header p { font-size: 17px; color: #64748b; font-weight: 300; }
+    .header .base-label { color: #60a5fa; font-weight: 600; }
+
+    /* Tab navigation */
+    .tab-nav {
+      display: flex; justify-content: center; gap: 4px;
+      margin-bottom: 30px;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 16px; padding: 4px;
+      width: fit-content; margin-left: auto; margin-right: auto;
+    }
+    .tab-btn {
+      padding: 12px 28px; border: none; border-radius: 12px;
+      background: transparent; color: #64748b;
+      font-size: 14px; font-weight: 600; font-family: 'Inter', sans-serif;
+      cursor: pointer; transition: all 0.3s;
+    }
+    .tab-btn:hover { color: #94a3b8; }
+    .tab-btn.active {
+      background: rgba(59,130,246,0.12); color: #60a5fa;
+      box-shadow: 0 0 20px rgba(59,130,246,0.1);
+    }
+
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    /* ═══════════════════════════════════
+       CONTROLS BAR (base + search)
+    ═══════════════════════════════════ */
+    .controls {
+      display: flex; align-items: center; gap: 12px;
+      margin-bottom: 20px; flex-wrap: wrap;
+    }
+    .controls label { font-size: 14px; color: #64748b; font-weight: 500; }
+
+    .styled-select {
+      padding: 10px 14px; background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.08); border-radius: 12px;
+      color: #e2e8f0; font-size: 14px; font-weight: 600;
+      font-family: 'Inter', sans-serif; cursor: pointer;
+      outline: none; transition: border-color 0.3s;
+      -webkit-appearance: none; appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%2364748b' viewBox='0 0 16 16'%3E%3Cpath d='M8 11L3 6h10z'/%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: right 12px center;
+      padding-right: 32px;
+    }
+    .styled-select:focus { border-color: #6366f1; }
+    .styled-select option { background: #1a1a2e; color: #e2e8f0; }
+
+    .search-box {
+      flex: 1; min-width: 200px; padding: 10px 14px 10px 38px;
+      background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 12px; color: #e2e8f0; font-size: 14px;
+      font-family: 'Inter', sans-serif; outline: none; transition: border-color 0.3s;
+    }
+    .search-box:focus { border-color: #6366f1; }
+    .search-box::placeholder { color: #334155; }
+
+    .search-wrap {
+      flex: 1; min-width: 200px; position: relative;
+    }
+    .search-wrap::before {
+      content: '\1F50D'; position: absolute; left: 12px; top: 50%;
+      transform: translateY(-50%); font-size: 14px; pointer-events: none;
+    }
+
+    .currency-count {
+      font-size: 13px; color: #475569; font-weight: 500;
+    }
+
+    /* ═══════════════════════════════════
+       CARDS GRID
+    ═══════════════════════════════════ */
+    .cards {
+      display: grid; gap: 12px;
+      grid-template-columns: 1fr;
+    }
+
+    .card {
+      background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 16px; padding: 20px 24px;
+      backdrop-filter: blur(20px);
+      transition: all 0.3s cubic-bezier(0.22,1,0.36,1);
+      cursor: pointer;
+    }
+    .card-main {
+      display: flex; align-items: center; gap: 16px;
+    }
+    .card:hover {
+      background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.12);
+      transform: translateY(-1px);
+      box-shadow: 0 10px 40px -10px rgba(0,0,0,0.4);
+    }
+    .card.expanded {
+      border-color: rgba(255,255,255,0.15);
+      background: rgba(255,255,255,0.05);
+    }
+
+    .card-detail {
+      max-height: 0; overflow: hidden;
+      transition: max-height 0.4s cubic-bezier(0.22,1,0.36,1), padding 0.3s, opacity 0.3s;
+      opacity: 0; padding: 0 0;
+    }
+    .card.expanded .card-detail {
+      max-height: 520px; opacity: 1;
+      padding: 16px 0 4px;
+    }
+
+    .detail-divider {
+      height: 1px; background: rgba(255,255,255,0.06);
+      margin-bottom: 14px;
+    }
+
+    .detail-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+    }
+
+    .var-card {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 12px; padding: 12px 14px;
+      text-align: center; transition: all 0.3s;
+    }
+    .var-card:hover {
+      background: rgba(255,255,255,0.06);
+      border-color: rgba(255,255,255,0.1);
+    }
+
+    .var-period {
+      font-size: 11px; font-weight: 700; color: #64748b;
+      text-transform: uppercase; letter-spacing: 0.8px;
+      margin-bottom: 6px;
+    }
+    .var-value {
+      font-size: 16px; font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      margin-bottom: 2px;
+    }
+    .var-value.positive { color: #34d399; }
+    .var-value.negative { color: #f87171; }
+    .var-value.neutral { color: #64748b; }
+
+    .var-abs {
+      font-size: 11px; color: #475569; font-weight: 500;
+    }
+
+    .var-loading {
+      grid-column: 1 / -1;
+      text-align: center; padding: 16px;
+      color: #475569; font-size: 13px;
+    }
+    .var-loading .dot-pulse {
+      display: inline-flex; gap: 4px;
+    }
+    .var-loading .dot-pulse span {
+      width: 5px; height: 5px; background: #475569;
+      border-radius: 50%; animation: blink 1.4s infinite;
+    }
+    .var-loading .dot-pulse span:nth-child(2) { animation-delay: 0.2s; }
+    .var-loading .dot-pulse span:nth-child(3) { animation-delay: 0.4s; }
+
+    .detail-hint {
+      text-align: center; margin-top: 8px;
+      font-size: 11px; color: #334155;
+    }
+
+    .rank { font-size: 13px; font-weight: 700; color: #334155; width: 36px; text-align: center; flex-shrink: 0; }
+
+    .flag-icon {
+      width: 48px; height: 48px; border-radius: 14px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 26px; flex-shrink: 0;
+    }
+
+    .currency-info { flex: 1; min-width: 0; }
+    .currency-code { font-size: 18px; font-weight: 700; letter-spacing: 0.5px; margin-bottom: 1px; }
+    .currency-name { font-size: 13px; color: #64748b; font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .rate-section { text-align: right; flex-shrink: 0; }
+    .rate-value { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.5px; }
+    .rate-label { font-size: 11px; color: #64748b; font-weight: 400; margin-top: 2px; }
+
+    .sparkline-wrap { width: 80px; height: 36px; flex-shrink: 0; }
+    .sparkline-wrap svg { width: 100%; height: 100%; }
+
+    /* ═══════════════════════════════════
+       FAVORITES STAR
+    ═══════════════════════════════════ */
+    .fav-btn {
+      width: 32px; height: 32px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      background: transparent; border: none; cursor: pointer;
+      font-size: 18px; color: #334155;
+      transition: transform 0.2s, color 0.2s;
+      border-radius: 8px;
+    }
+    .fav-btn:hover { background: rgba(255,255,255,0.05); transform: scale(1.15); }
+    .fav-btn.is-fav { color: #fbbf24; text-shadow: 0 0 12px rgba(251,191,36,0.6); }
+
+    /* ═══════════════════════════════════
+       ASSET-TYPE FILTER PILLS
+    ═══════════════════════════════════ */
+    .asset-pills {
+      display: flex; gap: 6px; padding: 4px;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 12px;
+    }
+    .asset-pill {
+      padding: 8px 16px; border: none; border-radius: 8px;
+      background: transparent; color: #64748b;
+      font-size: 13px; font-weight: 600; font-family: 'Inter', sans-serif;
+      cursor: pointer; transition: all 0.25s;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .asset-pill:hover { color: #94a3b8; }
+    .asset-pill.active {
+      background: rgba(99,102,241,0.15); color: #a5b4fc;
+      box-shadow: 0 0 16px rgba(99,102,241,0.15);
+    }
+    .asset-pill .count {
+      font-size: 11px; opacity: 0.7; font-weight: 500;
+    }
+
+    /* ═══════════════════════════════════
+       INTERACTIVE CHART (in expanded card)
+    ═══════════════════════════════════ */
+    .chart-toolbar {
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 12px; margin-bottom: 12px;
+    }
+    .range-pills {
+      display: inline-flex; gap: 4px; padding: 3px;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 10px;
+    }
+    .range-pill {
+      padding: 6px 12px; border: none; border-radius: 7px;
+      background: transparent; color: #64748b;
+      font-size: 12px; font-weight: 700; letter-spacing: 0.5px;
+      font-family: 'Inter', sans-serif; cursor: pointer; transition: all 0.25s;
+    }
+    .range-pill:hover { color: #94a3b8; }
+    .range-pill.active {
+      background: rgba(96,165,250,0.15); color: #60a5fa;
+    }
+
+    .chart-stats {
+      display: flex; gap: 14px; font-size: 11px; color: #64748b;
+      font-variant-numeric: tabular-nums;
+    }
+    .chart-stats .stat-label { color: #475569; margin-right: 4px; }
+    .chart-stats .stat-val { color: #cbd5e1; font-weight: 600; }
+    .chart-stats .stat-val.positive { color: #34d399; }
+    .chart-stats .stat-val.negative { color: #f87171; }
+
+    .chart-canvas-wrap {
+      position: relative; width: 100%; height: 280px;
+      background: rgba(255,255,255,0.02);
+      border: 1px solid rgba(255,255,255,0.05);
+      border-radius: 12px; padding: 12px;
+    }
+    .chart-canvas-wrap canvas { width: 100% !important; height: 100% !important; }
+    .chart-loading {
+      position: absolute; inset: 0;
+      display: flex; align-items: center; justify-content: center;
+      color: #475569; font-size: 13px; gap: 8px;
+    }
+
+    /* ═══════════════════════════════════
+       CONVERTER
+    ═══════════════════════════════════ */
+    .converter-box {
+      background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 24px; padding: 36px; backdrop-filter: blur(20px);
+      max-width: 600px; margin: 0 auto;
+    }
+    .converter-title {
+      font-size: 20px; font-weight: 700; margin-bottom: 28px; text-align: center;
+      color: #e2e8f0;
+    }
+
+    .conv-row {
+      display: flex; align-items: center; gap: 12px; margin-bottom: 20px;
+    }
+    .conv-row label {
+      font-size: 12px; font-weight: 600; color: #64748b;
+      text-transform: uppercase; letter-spacing: 0.8px;
+      width: 50px; flex-shrink: 0;
+    }
+
+    .conv-input {
+      flex: 1; padding: 14px 16px;
+      background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 14px; color: #e2e8f0; font-size: 20px; font-weight: 600;
+      font-family: 'Inter', sans-serif; outline: none; transition: border-color 0.3s;
+      font-variant-numeric: tabular-nums;
+    }
+    .conv-input:focus { border-color: #6366f1; }
+    .conv-input::placeholder { color: #334155; }
+
+    .conv-select {
+      width: 130px; padding: 14px 12px; flex-shrink: 0;
+      background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 14px; color: #e2e8f0; font-size: 15px; font-weight: 700;
+      font-family: 'Inter', sans-serif; cursor: pointer; outline: none;
+      transition: border-color 0.3s;
+      -webkit-appearance: none; appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%2364748b' viewBox='0 0 16 16'%3E%3Cpath d='M8 11L3 6h10z'/%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: right 12px center;
+      padding-right: 32px;
+    }
+    .conv-select:focus { border-color: #6366f1; }
+    .conv-select option { background: #1a1a2e; color: #e2e8f0; }
+
+    .swap-btn {
+      display: flex; align-items: center; justify-content: center;
+      width: 48px; height: 48px; margin: 0 auto 20px;
+      background: rgba(99,102,241,0.1); border: 1px solid rgba(99,102,241,0.2);
+      border-radius: 14px; cursor: pointer; transition: all 0.3s;
+      color: #818cf8; font-size: 22px;
+    }
+    .swap-btn:hover {
+      background: rgba(99,102,241,0.2); transform: rotate(180deg);
+    }
+
+    .conv-result {
+      text-align: center; padding: 24px 16px;
+      background: rgba(59,130,246,0.06); border: 1px solid rgba(59,130,246,0.1);
+      border-radius: 16px; margin-top: 8px;
+    }
+    .conv-result-amount {
+      font-size: 36px; font-weight: 800; color: #60a5fa;
+      font-variant-numeric: tabular-nums; letter-spacing: -1px;
+      margin-bottom: 4px;
+    }
+    .conv-result-label {
+      font-size: 14px; color: #64748b; font-weight: 400;
+    }
+    .conv-rate-info {
+      font-size: 12px; color: #475569; margin-top: 10px;
+    }
+
+    /* Footer */
+    .footer { text-align: center; margin-top: 40px; padding: 20px; color: #334155; font-size: 13px; }
+    .footer .update-time { color: #475569; font-weight: 500; }
+
+    /* Skeleton */
+    .skeleton {
+      background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 16px; padding: 20px 24px; height: 88px;
+      position: relative; overflow: hidden;
+    }
+    .skeleton::after {
+      content: ''; position: absolute; inset: 0;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.04), transparent);
+      animation: shimmer 1.5s infinite;
+    }
+    @keyframes shimmer { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+
+    .error-box { text-align: center; padding: 60px 20px; color: #f87171; }
+    .error-box h3 { font-size: 20px; margin-bottom: 8px; }
+    .error-box p { color: #64748b; font-size: 14px; }
+    .retry-btn {
+      margin-top: 20px; padding: 10px 28px;
+      background: rgba(59,130,246,0.15); color: #60a5fa;
+      border: 1px solid rgba(59,130,246,0.3); border-radius: 12px;
+      font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.3s;
+    }
+    .retry-btn:hover { background: rgba(59,130,246,0.25); }
+
+    /* Section headers */
+    .section-header {
+      display: flex; align-items: center; gap: 12px;
+      margin: 28px 0 14px; padding: 0 4px;
+    }
+    .section-header:first-child { margin-top: 0; }
+    .section-header h2 {
+      font-size: 16px; font-weight: 700; color: #e2e8f0;
+      white-space: nowrap;
+    }
+    .section-header .section-badge {
+      font-size: 12px; font-weight: 600; color: #64748b;
+      background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 20px; padding: 4px 12px;
+    }
+    .section-header .section-line {
+      flex: 1; height: 1px; background: rgba(255,255,255,0.06);
+    }
+
+    /* No results */
+    .no-results {
+      text-align: center; padding: 40px 20px; color: #475569; font-size: 15px;
+    }
+
+    /* ═══════════════════════════════════
+       AUTH (top-right) + MODAL
+    ═══════════════════════════════════ */
+    .auth-corner {
+      position: fixed; top: 20px; right: 24px; z-index: 60;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .btn-signin {
+      padding: 9px 18px; border-radius: 12px;
+      background: rgba(99,102,241,0.15);
+      border: 1px solid rgba(99,102,241,0.3);
+      color: #c7d2fe; font-size: 13px; font-weight: 600;
+      font-family: 'Inter', sans-serif;
+      cursor: pointer; transition: all 0.25s;
+      letter-spacing: 0.3px;
+    }
+    .btn-signin:hover { background: rgba(99,102,241,0.25); transform: translateY(-1px); }
+
+    .lang-flag-btn {
+      width: 38px; height: 38px; border-radius: 50%;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.08);
+      backdrop-filter: blur(20px);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 17px; line-height: 1;
+      cursor: pointer; transition: all 0.25s;
+      overflow: hidden;
+    }
+    .lang-flag-btn:hover {
+      border-color: #6366f1;
+      transform: scale(1.08);
+      box-shadow: 0 4px 16px rgba(99,102,241,0.25);
+    }
+    .lang-flag-btn:active { transform: scale(0.95); }
+
+    .user-pill {
+      display: flex; align-items: center; gap: 10px;
+      padding: 6px 6px 6px 14px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 999px;
+      backdrop-filter: blur(20px);
+    }
+    .user-avatar {
+      width: 32px; height: 32px; border-radius: 50%;
+      background: linear-gradient(135deg, #6366f1, #ec4899);
+      color: #fff; font-weight: 800; font-size: 13px;
+      display: flex; align-items: center; justify-content: center;
+      letter-spacing: 0.5px;
+    }
+    .user-name {
+      font-size: 13px; font-weight: 600; color: #e2e8f0;
+      max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .user-logout {
+      padding: 6px 10px; margin-left: 4px;
+      background: transparent; border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 999px;
+      color: #94a3b8; font-size: 11px; font-weight: 600;
+      font-family: 'Inter', sans-serif;
+      cursor: pointer; transition: all 0.25s;
+    }
+    .user-logout:hover { background: rgba(248,113,113,0.1); color: #fca5a5; border-color: rgba(248,113,113,0.3); }
+
+    /* ─── Auth modal ─── */
+    .auth-modal-overlay {
+      position: fixed; inset: 0; z-index: 200;
+      background: rgba(5,5,15,0.7);
+      backdrop-filter: blur(8px);
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.3s;
+      display: flex; align-items: center; justify-content: center;
+      padding: 20px;
+    }
+    .auth-modal-overlay.open { opacity: 1; pointer-events: auto; }
+
+    .auth-modal {
+      width: 100%; max-width: 420px;
+      background: linear-gradient(180deg, rgba(20,20,40,0.95), rgba(15,15,30,0.95));
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 24px; padding: 36px 32px 28px;
+      backdrop-filter: blur(40px);
+      box-shadow: 0 30px 80px -20px rgba(0,0,0,0.7);
+      transform: scale(0.96) translateY(10px);
+      transition: transform 0.35s cubic-bezier(0.22,1,0.36,1);
+    }
+    .auth-modal-overlay.open .auth-modal { transform: scale(1) translateY(0); }
+
+    .auth-close {
+      position: absolute; top: 16px; right: 18px;
+      background: transparent; border: none;
+      color: #475569; font-size: 22px; cursor: pointer;
+      transition: color 0.2s;
+    }
+    .auth-close:hover { color: #e2e8f0; }
+
+    .auth-modal h3 {
+      font-size: 22px; font-weight: 800; color: #e2e8f0;
+      margin-bottom: 6px; letter-spacing: -0.3px;
+    }
+    .auth-modal .auth-sub {
+      font-size: 13px; color: #64748b; margin-bottom: 22px;
+    }
+
+    .auth-tabs {
+      display: flex; gap: 4px; padding: 4px;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 12px;
+      margin-bottom: 22px;
+    }
+    .auth-tab {
+      flex: 1; padding: 10px;
+      border: none; border-radius: 9px;
+      background: transparent; color: #64748b;
+      font-size: 13px; font-weight: 600; font-family: 'Inter', sans-serif;
+      cursor: pointer; transition: all 0.25s;
+    }
+    .auth-tab.active {
+      background: rgba(99,102,241,0.15); color: #a5b4fc;
+    }
+
+    .auth-field { margin-bottom: 14px; }
+    .auth-field label {
+      display: block; font-size: 11px; font-weight: 700;
+      color: #64748b; text-transform: uppercase; letter-spacing: 0.6px;
+      margin-bottom: 6px;
+    }
+    .auth-field input {
+      width: 100%; padding: 12px 14px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 12px; color: #e2e8f0;
+      font-size: 14px; font-family: 'Inter', sans-serif;
+      outline: none; transition: border-color 0.25s;
+    }
+    .auth-field input:focus { border-color: #6366f1; }
+    .auth-field input::placeholder { color: #334155; }
+
+    .auth-submit {
+      width: 100%; padding: 14px; margin-top: 6px;
+      background: linear-gradient(135deg, #6366f1, #8b5cf6);
+      border: none; border-radius: 12px;
+      color: #fff; font-size: 14px; font-weight: 700;
+      font-family: 'Inter', sans-serif; letter-spacing: 0.3px;
+      cursor: pointer; transition: all 0.25s;
+    }
+    .auth-submit:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(99,102,241,0.35); }
+    .auth-submit:disabled { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none; }
+
+    .auth-error {
+      font-size: 12px; color: #f87171;
+      margin-top: 10px; min-height: 16px;
+      text-align: center; font-weight: 500;
+    }
+    .auth-success {
+      font-size: 12px; color: #34d399;
+      margin-top: 10px; min-height: 16px;
+      text-align: center; font-weight: 500;
+    }
+    .auth-note {
+      font-size: 11px; color: #475569;
+      margin-top: 14px; text-align: center; line-height: 1.5;
+    }
+
+    /* ═══════════════════════════════════
+       FLOATING AI BUTTON
+    ═══════════════════════════════════ */
+    .ai-fab {
+      position: fixed; bottom: 28px; right: 28px; z-index: 50;
+      width: 60px; height: 60px;
+      background: linear-gradient(135deg, #6366f1, #8b5cf6);
+      border: none; border-radius: 18px;
+      color: #fff; font-size: 26px;
+      cursor: pointer; transition: all 0.3s;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 8px 30px rgba(99,102,241,0.4);
+    }
+    .ai-fab:hover { transform: scale(1.08); box-shadow: 0 12px 40px rgba(99,102,241,0.5); }
+    body.panel-open .ai-fab { display: none; }
+
+    /* ═══════════════════════════════════
+       AI PANEL (slide-in from right)
+    ═══════════════════════════════════ */
+    .ai-panel {
+      position: fixed; top: 0; right: -440px; bottom: 0; z-index: 90;
+      width: 420px; display: flex; flex-direction: column;
+      background: rgba(11,11,26,0.95); backdrop-filter: blur(40px);
+      border-left: 1px solid rgba(255,255,255,0.06);
+      transition: right 0.4s cubic-bezier(0.22,1,0.36,1);
+    }
+    body.panel-open .ai-panel { right: 0; }
+
+    .panel-overlay {
+      position: fixed; inset: 0; z-index: 80;
+      background: rgba(0,0,0,0.5); opacity: 0;
+      pointer-events: none; transition: opacity 0.3s;
+    }
+    body.panel-open .panel-overlay { opacity: 1; pointer-events: auto; }
+
+    .panel-setup {
+      flex: 1; display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      padding: 32px 28px; text-align: center;
+      overflow-y: auto;
+    }
+    .panel-setup.hidden { display: none; }
+
+    .panel-setup-icon {
+      width: 64px; height: 64px;
+      background: rgba(99,102,241,0.12); border: 1px solid rgba(99,102,241,0.2);
+      border-radius: 18px; display: flex; align-items: center; justify-content: center;
+      margin-bottom: 20px; font-size: 28px;
+    }
+    .panel-setup h3 {
+      font-size: 22px; font-weight: 800;
+      background: linear-gradient(135deg, #fff, #94a3b8);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      margin-bottom: 6px;
+    }
+    .panel-setup .sub { color: #64748b; font-size: 13px; margin-bottom: 28px; line-height: 1.6; }
+
+    .pfield { text-align: left; margin-bottom: 16px; width: 100%; }
+    .pfield label {
+      display: block; font-size: 11px; font-weight: 600;
+      color: #64748b; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 6px;
+    }
+    .pfield input, .pfield select {
+      width: 100%; padding: 12px 14px;
+      background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 10px; color: #e2e8f0; font-size: 13px; font-family: 'Inter', sans-serif;
+      outline: none; transition: border-color 0.3s;
+    }
+    .pfield input::placeholder { color: #334155; }
+    .pfield input:focus, .pfield select:focus { border-color: #6366f1; }
+    .pfield .hint { font-size: 11px; color: #64748b; margin-top: 4px; }
+    .pfield .hint a { color: #6366f1; text-decoration: none; }
+
+    .panel-btns { display: flex; gap: 10px; width: 100%; margin-top: 8px; }
+    .pbtn-start {
+      flex: 1; padding: 14px;
+      background: linear-gradient(135deg, #6366f1, #8b5cf6);
+      border: none; border-radius: 12px;
+      color: #fff; font-size: 14px; font-weight: 700; font-family: 'Inter', sans-serif;
+      cursor: pointer; transition: all 0.3s;
+    }
+    .pbtn-start:hover { box-shadow: 0 6px 20px rgba(99,102,241,0.35); }
+    .pbtn-start:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    .pbtn-skip {
+      padding: 14px 22px;
+      background: transparent; border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 12px; color: #64748b; font-size: 14px; font-weight: 600;
+      font-family: 'Inter', sans-serif; cursor: pointer; transition: all 0.3s;
+    }
+    .pbtn-skip:hover { border-color: rgba(255,255,255,0.12); color: #e2e8f0; }
+
+    .panel-error { color: #f87171; font-size: 12px; margin-top: 10px; min-height: 18px; }
+
+    .panel-chat { flex: 1; display: none; flex-direction: column; }
+    .panel-chat.active { display: flex; }
+
+    .panel-topbar {
+      display: flex; align-items: center; gap: 12px;
+      padding: 14px 20px; border-bottom: 1px solid rgba(255,255,255,0.06); flex-shrink: 0;
+    }
+    .panel-topbar-icon {
+      width: 34px; height: 34px;
+      background: rgba(99,102,241,0.12); border: 1px solid rgba(99,102,241,0.2);
+      border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 16px;
+    }
+    .panel-topbar-info h4 { font-size: 14px; font-weight: 700; }
+    .panel-topbar-info span { font-size: 11px; color: #34d399; font-weight: 500; }
+    .panel-topbar-actions { margin-left: auto; display: flex; gap: 6px; }
+    .panel-topbar-actions button {
+      background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 8px; padding: 6px 12px;
+      color: #64748b; font-size: 11px; font-weight: 600; cursor: pointer;
+      transition: all 0.3s; font-family: 'Inter', sans-serif;
+    }
+    .panel-topbar-actions button:hover { border-color: rgba(255,255,255,0.12); color: #e2e8f0; }
+
+    .panel-close {
+      width: 32px; height: 32px; background: none;
+      border: 1px solid rgba(255,255,255,0.06); border-radius: 8px;
+      color: #64748b; font-size: 16px; cursor: pointer; transition: all 0.3s;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .panel-close:hover { color: #e2e8f0; border-color: rgba(255,255,255,0.12); }
+
+    .panel-messages {
+      flex: 1; overflow-y: auto; padding: 16px;
+      display: flex; flex-direction: column; gap: 8px;
+      scroll-behavior: smooth;
+    }
+    .panel-messages::-webkit-scrollbar { width: 5px; }
+    .panel-messages::-webkit-scrollbar-track { background: transparent; }
+    .panel-messages::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.08); border-radius: 3px; }
+
+    .panel-welcome {
+      flex: 1; display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      text-align: center; padding: 30px;
+    }
+    .panel-welcome.hidden { display: none; }
+    .panel-welcome h4 {
+      font-size: 20px; font-weight: 700;
+      background: linear-gradient(135deg, #fff, #64748b);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      margin-bottom: 8px;
+    }
+    .panel-welcome p { color: #64748b; font-size: 13px; margin-bottom: 20px; }
+
+    .panel-suggestions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+    .panel-suggestion {
+      background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 12px; padding: 10px 16px; font-size: 12px; color: #64748b;
+      cursor: pointer; transition: all 0.3s;
+    }
+    .panel-suggestion:hover {
+      border-color: #6366f1; color: #e2e8f0; background: rgba(99,102,241,0.08);
+    }
+
+    .pmsg {
+      max-width: 85%; padding: 12px 16px;
+      border-radius: 16px; font-size: 13px; line-height: 1.65;
+      animation: pmsgIn 0.3s cubic-bezier(0.22,1,0.36,1);
+      word-wrap: break-word;
+    }
+    @keyframes pmsgIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .pmsg.user {
+      align-self: flex-end;
+      background: rgba(99,102,241,0.08); border: 1px solid rgba(99,102,241,0.12);
+      border-bottom-right-radius: 4px;
+    }
+    .pmsg.ai {
+      align-self: flex-start;
+      background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.06);
+      border-bottom-left-radius: 4px;
+    }
+    .pmsg.ai .pmsg-label {
+      font-size: 10px; font-weight: 700; color: #6366f1;
+      text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 4px;
+    }
+    .pmsg.ai .pmsg-body { white-space: pre-wrap; }
+
+    .panel-typing {
+      align-self: flex-start;
+      display: none; gap: 4px; padding: 12px 18px;
+      background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 16px; border-bottom-left-radius: 4px;
+    }
+    .panel-typing.active { display: flex; }
+    .panel-typing span {
+      width: 6px; height: 6px; background: #64748b;
+      border-radius: 50%; animation: blink 1.4s infinite;
+    }
+    .panel-typing span:nth-child(2) { animation-delay: 0.2s; }
+    .panel-typing span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes blink {
+      0%, 60%, 100% { opacity: 0.2; transform: scale(0.8); }
+      30% { opacity: 1; transform: scale(1); }
+    }
+
+    .panel-input {
+      padding: 12px 16px 18px;
+      border-top: 1px solid rgba(255,255,255,0.06); flex-shrink: 0;
+    }
+    .panel-input-row { display: flex; gap: 10px; align-items: flex-end; }
+    .panel-input-row textarea {
+      flex: 1; resize: none; padding: 12px 14px;
+      background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 14px; color: #e2e8f0; font-size: 13px;
+      font-family: 'Inter', sans-serif; line-height: 1.5; max-height: 120px;
+      outline: none; transition: border-color 0.3s;
+    }
+    .panel-input-row textarea::placeholder { color: #334155; }
+    .panel-input-row textarea:focus { border-color: #6366f1; }
+
+    .panel-send {
+      width: 42px; height: 42px; flex-shrink: 0;
+      background: linear-gradient(135deg, #6366f1, #8b5cf6);
+      border: none; border-radius: 12px; color: #fff; font-size: 16px;
+      cursor: pointer; transition: all 0.3s;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .panel-send:hover { transform: scale(1.05); }
+    .panel-send:disabled { opacity: 0.3; cursor: not-allowed; transform: none; }
+
+    /* ═══════════════════════════════════
+       RESPONSIVE
+    ═══════════════════════════════════ */
+    @media (max-width: 860px) {
+      body.panel-open .container { margin-right: auto; }
+      .ai-panel { width: 100%; right: -100%; }
+    }
+    @media (max-width: 640px) {
+      .header h1 { font-size: 28px; }
+      .card { padding: 16px; }
+      .card-main { gap: 10px; }
+      .rate-value { font-size: 18px; }
+      .sparkline-wrap { width: 60px; height: 28px; }
+      .flag-icon { width: 40px; height: 40px; font-size: 22px; border-radius: 10px; }
+      .detail-grid { grid-template-columns: repeat(2, 1fr); }
+      .var-value { font-size: 14px; }
+      .controls { flex-direction: column; align-items: stretch; }
+      .conv-row { flex-direction: column; gap: 8px; }
+      .conv-row label { width: auto; }
+      .conv-select { width: 100%; }
+      .conv-result-amount { font-size: 28px; }
+      .converter-box { padding: 24px; }
+      .rank { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="bg-gradient"></div>
+
+  <div class="container">
+    <div class="header">
+      <div class="header-badge">
+        <span class="pulse"></span>
+        <span data-i18n="live.badge">Live Exchange Rates</span>
+      </div>
+      <h1 data-i18n="header.title">Currency Exchange</h1>
+      <p data-i18n="header.subtitle">Real-time rates & converter</p>
+    </div>
+
+    <!-- Tab Navigation -->
+    <div class="tab-nav">
+      <button class="tab-btn active" onclick="switchTab('rates')" data-i18n="tab.rates">All Rates</button>
+      <button class="tab-btn" onclick="switchTab('converter')" data-i18n="tab.converter">Converter</button>
+      <button class="tab-btn" onclick="window.location.href='./map/dist/index.html'" data-i18n="tab.map">Global Map</button>
+    </div>
+
+    <!-- ═══ TAB 1: ALL RATES ═══ -->
+    <div class="tab-content active" id="tab-rates">
+      <div class="controls">
+        <label data-i18n="ctrl.base">Base:</label>
+        <select class="styled-select" id="baseSelect" onchange="setBase(this.value)"></select>
+        <div class="search-wrap">
+          <input type="text" class="search-box" id="searchInput" placeholder="Search currency..." oninput="filterCards()" data-i18n-attr="placeholder:search.placeholder">
+        </div>
+        <span class="currency-count" id="currencyCount"></span>
+      </div>
+      <div class="controls" style="margin-bottom:16px">
+        <div class="asset-pills" id="assetPills">
+          <button class="asset-pill active" data-type="all" onclick="setAssetFilter('all')"><span data-i18n="asset.all">All</span> <span class="count" id="cnt-all"></span></button>
+          <button class="asset-pill" data-type="fiat" onclick="setAssetFilter('fiat')">&#128176; <span data-i18n="asset.fiat">Fiat</span> <span class="count" id="cnt-fiat"></span></button>
+          <button class="asset-pill" data-type="crypto" onclick="setAssetFilter('crypto')">&#8383; <span data-i18n="asset.crypto">Crypto</span> <span class="count" id="cnt-crypto"></span></button>
+          <button class="asset-pill" data-type="metal" onclick="setAssetFilter('metal')">&#129689; <span data-i18n="asset.metal">Metals</span> <span class="count" id="cnt-metal"></span></button>
+        </div>
+      </div>
+
+      <div id="cardsWrapper">
+        <div class="cards" id="cards">
+          <div class="skeleton"></div>
+          <div class="skeleton"></div>
+          <div class="skeleton"></div>
+          <div class="skeleton"></div>
+          <div class="skeleton"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ TAB 2: CONVERTER ═══ -->
+    <div class="tab-content" id="tab-converter">
+      <div class="converter-box">
+        <div class="converter-title" data-i18n="conv.title">Currency Converter</div>
+
+        <div class="conv-row">
+          <label data-i18n="conv.from">From</label>
+          <input type="number" class="conv-input" id="convAmount" value="1" min="0" step="any" oninput="convert()">
+          <select class="conv-select" id="convFrom" onchange="convert()"></select>
+        </div>
+
+        <button class="swap-btn" onclick="swapCurrencies()" data-i18n-attr="title:conv.swap" title="Swap currencies">&#8645;</button>
+
+        <div class="conv-row">
+          <label data-i18n="conv.to">To</label>
+          <input type="number" class="conv-input" id="convResult" readonly>
+          <select class="conv-select" id="convTo" onchange="convert()"></select>
+        </div>
+
+        <div class="conv-result" id="convResultBox">
+          <div class="conv-result-amount" id="convResultAmount">-</div>
+          <div class="conv-result-label" id="convResultLabel" data-i18n="conv.empty">Enter an amount to convert</div>
+          <div class="conv-rate-info" id="convRateInfo"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer">
+      <span id="update-time"></span>
+    </div>
+  </div>
+
+  <!-- ═══ AUTH (top-right) ═══ -->
+  <div class="auth-corner" id="authCorner"></div>
+
+  <!-- ═══ AUTH MODAL ═══ -->
+  <div class="auth-modal-overlay" id="authOverlay" onclick="if(event.target===this)closeAuth()">
+    <div class="auth-modal" style="position:relative">
+      <button class="auth-close" onclick="closeAuth()" data-i18n-attr="title:auth.close" title="Close">&#10005;</button>
+      <h3 id="authTitle">Welcome back</h3>
+      <p class="auth-sub" id="authSubtitle">Sign in to save your favorites and preferences.</p>
+
+      <div class="auth-tabs">
+        <button class="auth-tab active" data-mode="signin" onclick="switchAuthMode('signin')" data-i18n="auth.signIn">Sign in</button>
+        <button class="auth-tab" data-mode="register" onclick="switchAuthMode('register')" data-i18n="auth.register">Register</button>
+      </div>
+
+      <form id="authForm" onsubmit="submitAuth(event)">
+        <div class="auth-field" id="nameField" style="display:none">
+          <label data-i18n="auth.name">Name</label>
+          <input type="text" id="authName" placeholder="Your name" autocomplete="name" data-i18n-attr="placeholder:auth.namePh">
+        </div>
+        <div class="auth-field">
+          <label data-i18n="auth.email">Email</label>
+          <input type="email" id="authEmail" placeholder="you@example.com" autocomplete="email" required data-i18n-attr="placeholder:auth.emailPh">
+        </div>
+        <div class="auth-field">
+          <label data-i18n="auth.password">Password</label>
+          <input type="password" id="authPassword" placeholder="At least 6 characters" autocomplete="current-password" minlength="6" required data-i18n-attr="placeholder:auth.passwordPh">
+        </div>
+        <button type="submit" class="auth-submit" id="authSubmit">Sign in</button>
+        <div class="auth-error" id="authError"></div>
+        <div class="auth-success" id="authSuccess"></div>
+      </form>
+
+      <div class="auth-note">
+        <span data-i18n="auth.note1">Demo accounts are stored locally in your browser.</span><br>
+        <span data-i18n="auth.note2">Passwords are hashed with SHA-256 via the Web Crypto API.</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ FLOATING AI BUTTON ═══ -->
+  <button class="ai-fab" onclick="openPanel()" data-i18n-attr="title:ai.title" title="AI Assistant">&#129302;</button>
+
+  <!-- ═══ PANEL OVERLAY (mobile) ═══ -->
+  <div class="panel-overlay" onclick="closePanel()"></div>
+
+  <!-- ═══ AI ASSISTANT PANEL ═══ -->
+  <div class="ai-panel">
+    <div class="panel-setup" id="panelSetup">
+      <div class="panel-setup-icon">&#129302;</div>
+      <h3 data-i18n="ai.title">AI Assistant</h3>
+      <p class="sub" data-i18n="ai.subKey">Paste your API key to chat with AI, or skip to use offline mode. Key stays in your browser only.</p>
+
+      <div class="pfield">
+        <label data-i18n="ai.provider">Provider</label>
+        <select id="providerSelect" onchange="updateProviderUI()">
+          <option value="openai">OpenAI (GPT)</option>
+          <option value="anthropic">Anthropic (Claude)</option>
+        </select>
+      </div>
+
+      <div class="pfield">
+        <label data-i18n="ai.apiKey">API Key</label>
+        <input type="password" id="apiKeyInput" placeholder="sk-proj-..." autocomplete="off" spellcheck="false">
+        <div class="hint" id="providerInfo"></div>
+      </div>
+
+      <div class="pfield">
+        <label data-i18n="ai.model">Model</label>
+        <select id="modelSelect"></select>
+      </div>
+
+      <div class="panel-btns">
+        <button class="pbtn-start" id="startBtn" onclick="startChat()" disabled data-i18n="ai.connect">Connect</button>
+        <button class="pbtn-skip" onclick="skipSetup()" data-i18n="ai.skip">Skip</button>
+      </div>
+      <div class="panel-error" id="setupError"></div>
+    </div>
+
+    <div class="panel-chat" id="panelChat">
+      <div class="panel-topbar">
+        <div class="panel-topbar-icon">&#129302;</div>
+        <div class="panel-topbar-info">
+          <h4 data-i18n="ai.title">AI Assistant</h4>
+          <span id="modelLabel" data-i18n="ai.online">Online</span>
+        </div>
+        <div class="panel-topbar-actions">
+          <button onclick="clearChat()" data-i18n="ai.clear">Clear</button>
+          <button onclick="changeKey()" data-i18n="ai.key">Key</button>
+        </div>
+        <button class="panel-close" onclick="closePanel()">&#10005;</button>
+      </div>
+
+      <div class="panel-welcome" id="chatWelcome">
+        <h4 data-i18n="ai.welcomeTitle">Ask me anything</h4>
+        <p data-i18n="ai.welcomeBody">Questions about currencies, finance, or anything else.</p>
+        <div class="panel-suggestions">
+          <div class="panel-suggestion" onclick="useSuggestion(this)" data-i18n="ai.sugg1">What affects EUR/USD?</div>
+          <div class="panel-suggestion" onclick="useSuggestion(this)" data-i18n="ai.sugg2">Explain forex trading</div>
+          <div class="panel-suggestion" onclick="useSuggestion(this)" data-i18n="ai.sugg3">Why is JPY weakening?</div>
+          <div class="panel-suggestion" onclick="useSuggestion(this)" data-i18n="ai.sugg4">Best currency to invest in?</div>
+        </div>
+      </div>
+
+      <div class="panel-messages hidden" id="chatMessages">
+        <div class="panel-typing" id="chatTyping">
+          <span></span><span></span><span></span>
+        </div>
+      </div>
+
+      <div class="panel-input">
+        <div class="panel-input-row">
+          <textarea id="userInput" rows="1" placeholder="Ask about currencies..." onkeydown="handleKey(event)" oninput="autoGrow(this)" data-i18n-attr="placeholder:ai.inputPh"></textarea>
+          <button class="panel-send" id="sendBtn" onclick="sendMessage()">&#10148;</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ═══════════════════════════════════
+       CURRENCY DATA
+    ═══════════════════════════════════ */
+    const CURRENCY_META = {
+      AED:{name:'UAE Dirham',flag:'\u{1F1E6}\u{1F1EA}'},AFN:{name:'Afghan Afghani',flag:'\u{1F1E6}\u{1F1EB}'},
+      ALL:{name:'Albanian Lek',flag:'\u{1F1E6}\u{1F1F1}'},AMD:{name:'Armenian Dram',flag:'\u{1F1E6}\u{1F1F2}'},
+      ANG:{name:'Netherlands Antillean Guilder',flag:'\u{1F1E8}\u{1F1FC}'},AOA:{name:'Angolan Kwanza',flag:'\u{1F1E6}\u{1F1F4}'},
+      ARS:{name:'Argentine Peso',flag:'\u{1F1E6}\u{1F1F7}'},AUD:{name:'Australian Dollar',flag:'\u{1F1E6}\u{1F1FA}'},
+      AWG:{name:'Aruban Florin',flag:'\u{1F1E6}\u{1F1FC}'},AZN:{name:'Azerbaijani Manat',flag:'\u{1F1E6}\u{1F1FF}'},
+      BAM:{name:'Bosnia-Herzegovina Mark',flag:'\u{1F1E7}\u{1F1E6}'},BBD:{name:'Barbadian Dollar',flag:'\u{1F1E7}\u{1F1E7}'},
+      BDT:{name:'Bangladeshi Taka',flag:'\u{1F1E7}\u{1F1E9}'},BGN:{name:'Bulgarian Lev',flag:'\u{1F1E7}\u{1F1EC}'},
+      BHD:{name:'Bahraini Dinar',flag:'\u{1F1E7}\u{1F1ED}'},BIF:{name:'Burundian Franc',flag:'\u{1F1E7}\u{1F1EE}'},
+      BMD:{name:'Bermudan Dollar',flag:'\u{1F1E7}\u{1F1F2}'},BND:{name:'Brunei Dollar',flag:'\u{1F1E7}\u{1F1F3}'},
+      BOB:{name:'Bolivian Boliviano',flag:'\u{1F1E7}\u{1F1F4}'},BRL:{name:'Brazilian Real',flag:'\u{1F1E7}\u{1F1F7}'},
+      BSD:{name:'Bahamian Dollar',flag:'\u{1F1E7}\u{1F1F8}'},BTC:{name:'Bitcoin',flag:'\u{20BF}'},
+      BTN:{name:'Bhutanese Ngultrum',flag:'\u{1F1E7}\u{1F1F9}'},BWP:{name:'Botswanan Pula',flag:'\u{1F1E7}\u{1F1FC}'},
+      BYN:{name:'Belarusian Ruble',flag:'\u{1F1E7}\u{1F1FE}'},BZD:{name:'Belize Dollar',flag:'\u{1F1E7}\u{1F1FF}'},
+      CAD:{name:'Canadian Dollar',flag:'\u{1F1E8}\u{1F1E6}'},CDF:{name:'Congolese Franc',flag:'\u{1F1E8}\u{1F1E9}'},
+      CHF:{name:'Swiss Franc',flag:'\u{1F1E8}\u{1F1ED}'},CLP:{name:'Chilean Peso',flag:'\u{1F1E8}\u{1F1F1}'},
+      CNY:{name:'Chinese Yuan',flag:'\u{1F1E8}\u{1F1F3}'},COP:{name:'Colombian Peso',flag:'\u{1F1E8}\u{1F1F4}'},
+      CRC:{name:'Costa Rican Colon',flag:'\u{1F1E8}\u{1F1F7}'},CUP:{name:'Cuban Peso',flag:'\u{1F1E8}\u{1F1FA}'},
+      CVE:{name:'Cape Verdean Escudo',flag:'\u{1F1E8}\u{1F1FB}'},CZK:{name:'Czech Koruna',flag:'\u{1F1E8}\u{1F1FF}'},
+      DJF:{name:'Djiboutian Franc',flag:'\u{1F1E9}\u{1F1EF}'},DKK:{name:'Danish Krone',flag:'\u{1F1E9}\u{1F1F0}'},
+      DOP:{name:'Dominican Peso',flag:'\u{1F1E9}\u{1F1F4}'},DZD:{name:'Algerian Dinar',flag:'\u{1F1E9}\u{1F1FF}'},
+      EGP:{name:'Egyptian Pound',flag:'\u{1F1EA}\u{1F1EC}'},ERN:{name:'Eritrean Nakfa',flag:'\u{1F1EA}\u{1F1F7}'},
+      ETB:{name:'Ethiopian Birr',flag:'\u{1F1EA}\u{1F1F9}'},EUR:{name:'Euro',flag:'\u{1F1EA}\u{1F1FA}'},
+      FJD:{name:'Fijian Dollar',flag:'\u{1F1EB}\u{1F1EF}'},FKP:{name:'Falkland Islands Pound',flag:'\u{1F1EB}\u{1F1F0}'},
+      GBP:{name:'British Pound',flag:'\u{1F1EC}\u{1F1E7}'},GEL:{name:'Georgian Lari',flag:'\u{1F1EC}\u{1F1EA}'},
+      GHS:{name:'Ghanaian Cedi',flag:'\u{1F1EC}\u{1F1ED}'},GIP:{name:'Gibraltar Pound',flag:'\u{1F1EC}\u{1F1EE}'},
+      GMD:{name:'Gambian Dalasi',flag:'\u{1F1EC}\u{1F1F2}'},GNF:{name:'Guinean Franc',flag:'\u{1F1EC}\u{1F1F3}'},
+      GTQ:{name:'Guatemalan Quetzal',flag:'\u{1F1EC}\u{1F1F9}'},GYD:{name:'Guyanaese Dollar',flag:'\u{1F1EC}\u{1F1FE}'},
+      HKD:{name:'Hong Kong Dollar',flag:'\u{1F1ED}\u{1F1F0}'},HNL:{name:'Honduran Lempira',flag:'\u{1F1ED}\u{1F1F3}'},
+      HRK:{name:'Croatian Kuna',flag:'\u{1F1ED}\u{1F1F7}'},HTG:{name:'Haitian Gourde',flag:'\u{1F1ED}\u{1F1F9}'},
+      HUF:{name:'Hungarian Forint',flag:'\u{1F1ED}\u{1F1FA}'},IDR:{name:'Indonesian Rupiah',flag:'\u{1F1EE}\u{1F1E9}'},
+      ILS:{name:'Israeli Shekel',flag:'\u{1F1EE}\u{1F1F1}'},INR:{name:'Indian Rupee',flag:'\u{1F1EE}\u{1F1F3}'},
+      IQD:{name:'Iraqi Dinar',flag:'\u{1F1EE}\u{1F1F6}'},IRR:{name:'Iranian Rial',flag:'\u{1F1EE}\u{1F1F7}'},
+      ISK:{name:'Icelandic Krona',flag:'\u{1F1EE}\u{1F1F8}'},JMD:{name:'Jamaican Dollar',flag:'\u{1F1EF}\u{1F1F2}'},
+      JOD:{name:'Jordanian Dinar',flag:'\u{1F1EF}\u{1F1F4}'},JPY:{name:'Japanese Yen',flag:'\u{1F1EF}\u{1F1F5}'},
+      KES:{name:'Kenyan Shilling',flag:'\u{1F1F0}\u{1F1EA}'},KGS:{name:'Kyrgystani Som',flag:'\u{1F1F0}\u{1F1EC}'},
+      KHR:{name:'Cambodian Riel',flag:'\u{1F1F0}\u{1F1ED}'},KMF:{name:'Comorian Franc',flag:'\u{1F1F0}\u{1F1F2}'},
+      KPW:{name:'North Korean Won',flag:'\u{1F1F0}\u{1F1F5}'},KRW:{name:'South Korean Won',flag:'\u{1F1F0}\u{1F1F7}'},
+      KWD:{name:'Kuwaiti Dinar',flag:'\u{1F1F0}\u{1F1FC}'},KYD:{name:'Cayman Islands Dollar',flag:'\u{1F1F0}\u{1F1FE}'},
+      KZT:{name:'Kazakhstani Tenge',flag:'\u{1F1F0}\u{1F1FF}'},LAK:{name:'Laotian Kip',flag:'\u{1F1F1}\u{1F1E6}'},
+      LBP:{name:'Lebanese Pound',flag:'\u{1F1F1}\u{1F1E7}'},LKR:{name:'Sri Lankan Rupee',flag:'\u{1F1F1}\u{1F1F0}'},
+      LRD:{name:'Liberian Dollar',flag:'\u{1F1F1}\u{1F1F7}'},LSL:{name:'Lesotho Loti',flag:'\u{1F1F1}\u{1F1F8}'},
+      LYD:{name:'Libyan Dinar',flag:'\u{1F1F1}\u{1F1FE}'},MAD:{name:'Moroccan Dirham',flag:'\u{1F1F2}\u{1F1E6}'},
+      MDL:{name:'Moldovan Leu',flag:'\u{1F1F2}\u{1F1E9}'},MGA:{name:'Malagasy Ariary',flag:'\u{1F1F2}\u{1F1EC}'},
+      MKD:{name:'Macedonian Denar',flag:'\u{1F1F2}\u{1F1F0}'},MMK:{name:'Myanma Kyat',flag:'\u{1F1F2}\u{1F1F2}'},
+      MNT:{name:'Mongolian Tugrik',flag:'\u{1F1F2}\u{1F1F3}'},MOP:{name:'Macanese Pataca',flag:'\u{1F1F2}\u{1F1F4}'},
+      MRU:{name:'Mauritanian Ouguiya',flag:'\u{1F1F2}\u{1F1F7}'},MUR:{name:'Mauritian Rupee',flag:'\u{1F1F2}\u{1F1FA}'},
+      MVR:{name:'Maldivian Rufiyaa',flag:'\u{1F1F2}\u{1F1FB}'},MWK:{name:'Malawian Kwacha',flag:'\u{1F1F2}\u{1F1FC}'},
+      MXN:{name:'Mexican Peso',flag:'\u{1F1F2}\u{1F1FD}'},MYR:{name:'Malaysian Ringgit',flag:'\u{1F1F2}\u{1F1FE}'},
+      MZN:{name:'Mozambican Metical',flag:'\u{1F1F2}\u{1F1FF}'},NAD:{name:'Namibian Dollar',flag:'\u{1F1F3}\u{1F1E6}'},
+      NGN:{name:'Nigerian Naira',flag:'\u{1F1F3}\u{1F1EC}'},NIO:{name:'Nicaraguan Cordoba',flag:'\u{1F1F3}\u{1F1EE}'},
+      NOK:{name:'Norwegian Krone',flag:'\u{1F1F3}\u{1F1F4}'},NPR:{name:'Nepalese Rupee',flag:'\u{1F1F3}\u{1F1F5}'},
+      NZD:{name:'New Zealand Dollar',flag:'\u{1F1F3}\u{1F1FF}'},OMR:{name:'Omani Rial',flag:'\u{1F1F4}\u{1F1F2}'},
+      PAB:{name:'Panamanian Balboa',flag:'\u{1F1F5}\u{1F1E6}'},PEN:{name:'Peruvian Sol',flag:'\u{1F1F5}\u{1F1EA}'},
+      PGK:{name:'Papua New Guinean Kina',flag:'\u{1F1F5}\u{1F1EC}'},PHP:{name:'Philippine Peso',flag:'\u{1F1F5}\u{1F1ED}'},
+      PKR:{name:'Pakistani Rupee',flag:'\u{1F1F5}\u{1F1F0}'},PLN:{name:'Polish Zloty',flag:'\u{1F1F5}\u{1F1F1}'},
+      PYG:{name:'Paraguayan Guarani',flag:'\u{1F1F5}\u{1F1FE}'},QAR:{name:'Qatari Rial',flag:'\u{1F1F6}\u{1F1E6}'},
+      RON:{name:'Romanian Leu',flag:'\u{1F1F7}\u{1F1F4}'},RSD:{name:'Serbian Dinar',flag:'\u{1F1F7}\u{1F1F8}'},
+      RUB:{name:'Russian Ruble',flag:'\u{1F1F7}\u{1F1FA}'},RWF:{name:'Rwandan Franc',flag:'\u{1F1F7}\u{1F1FC}'},
+      SAR:{name:'Saudi Riyal',flag:'\u{1F1F8}\u{1F1E6}'},SBD:{name:'Solomon Islands Dollar',flag:'\u{1F1F8}\u{1F1E7}'},
+      SCR:{name:'Seychellois Rupee',flag:'\u{1F1F8}\u{1F1E8}'},SDG:{name:'Sudanese Pound',flag:'\u{1F1F8}\u{1F1E9}'},
+      SEK:{name:'Swedish Krona',flag:'\u{1F1F8}\u{1F1EA}'},SGD:{name:'Singapore Dollar',flag:'\u{1F1F8}\u{1F1EC}'},
+      SHP:{name:'Saint Helena Pound',flag:'\u{1F1F8}\u{1F1ED}'},SLL:{name:'Sierra Leonean Leone',flag:'\u{1F1F8}\u{1F1F1}'},
+      SOS:{name:'Somali Shilling',flag:'\u{1F1F8}\u{1F1F4}'},SRD:{name:'Surinamese Dollar',flag:'\u{1F1F8}\u{1F1F7}'},
+      SSP:{name:'South Sudanese Pound',flag:'\u{1F1F8}\u{1F1F8}'},STN:{name:'Sao Tome and Principe Dobra',flag:'\u{1F1F8}\u{1F1F9}'},
+      SYP:{name:'Syrian Pound',flag:'\u{1F1F8}\u{1F1FE}'},SZL:{name:'Swazi Lilangeni',flag:'\u{1F1F8}\u{1F1FF}'},
+      THB:{name:'Thai Baht',flag:'\u{1F1F9}\u{1F1ED}'},TJS:{name:'Tajikistani Somoni',flag:'\u{1F1F9}\u{1F1EF}'},
+      TMT:{name:'Turkmenistani Manat',flag:'\u{1F1F9}\u{1F1F2}'},TND:{name:'Tunisian Dinar',flag:'\u{1F1F9}\u{1F1F3}'},
+      TOP:{name:'Tongan Pa\u02BBanga',flag:'\u{1F1F9}\u{1F1F4}'},TRY:{name:'Turkish Lira',flag:'\u{1F1F9}\u{1F1F7}'},
+      TTD:{name:'Trinidad & Tobago Dollar',flag:'\u{1F1F9}\u{1F1F9}'},TWD:{name:'New Taiwan Dollar',flag:'\u{1F1F9}\u{1F1FC}'},
+      TZS:{name:'Tanzanian Shilling',flag:'\u{1F1F9}\u{1F1FF}'},UAH:{name:'Ukrainian Hryvnia',flag:'\u{1F1FA}\u{1F1E6}'},
+      UGX:{name:'Ugandan Shilling',flag:'\u{1F1FA}\u{1F1EC}'},USD:{name:'US Dollar',flag:'\u{1F1FA}\u{1F1F8}'},
+      UYU:{name:'Uruguayan Peso',flag:'\u{1F1FA}\u{1F1FE}'},UZS:{name:'Uzbekistan Som',flag:'\u{1F1FA}\u{1F1FF}'},
+      VES:{name:'Venezuelan Bolivar',flag:'\u{1F1FB}\u{1F1EA}'},VND:{name:'Vietnamese Dong',flag:'\u{1F1FB}\u{1F1F3}'},
+      VUV:{name:'Vanuatu Vatu',flag:'\u{1F1FB}\u{1F1FA}'},WST:{name:'Samoan Tala',flag:'\u{1F1FC}\u{1F1F8}'},
+      XAF:{name:'CFA Franc BEAC',flag:'\u{1F30D}'},XCD:{name:'East Caribbean Dollar',flag:'\u{1F30E}'},
+      XOF:{name:'CFA Franc BCEAO',flag:'\u{1F30D}'},XPF:{name:'CFP Franc',flag:'\u{1F30F}'},
+      YER:{name:'Yemeni Rial',flag:'\u{1F1FE}\u{1F1EA}'},ZAR:{name:'South African Rand',flag:'\u{1F1FF}\u{1F1E6}'},
+      ZMW:{name:'Zambian Kwacha',flag:'\u{1F1FF}\u{1F1F2}'},ZWL:{name:'Zimbabwean Dollar',flag:'\u{1F1FF}\u{1F1FC}'},
+
+      // ─── Crypto ───
+      ETH:{name:'Ethereum',flag:'\u{039E}'},
+      USDT:{name:'Tether',flag:'\u{24C9}'},
+      USDC:{name:'USD Coin',flag:'\u{24CA}'},
+      BNB:{name:'BNB',flag:'\u{1F7E1}'},
+      SOL:{name:'Solana',flag:'\u{25CE}'},
+      XRP:{name:'XRP',flag:'\u{2727}'},
+      ADA:{name:'Cardano',flag:'\u{2680}'},
+      DOGE:{name:'Dogecoin',flag:'\u{1F415}'},
+      DOT:{name:'Polkadot',flag:'\u{25CF}'},
+      LTC:{name:'Litecoin',flag:'\u{0141}'},
+      AVAX:{name:'Avalanche',flag:'\u{1F3D4}'},
+      LINK:{name:'Chainlink',flag:'\u{1F517}'},
+      TRX:{name:'TRON',flag:'\u{1F31F}'},
+      MATIC:{name:'Polygon',flag:'\u{2B22}'},
+
+      // ─── Metals ───
+      XAU:{name:'Gold (Troy Ounce)',flag:'\u{1F947}'},
+      XAG:{name:'Silver (Troy Ounce)',flag:'\u{1F948}'},
+      XPT:{name:'Platinum (Troy Ounce)',flag:'\u{1F4FF}'},
+      XPD:{name:'Palladium (Troy Ounce)',flag:'\u{2697}'},
+    };
+
+    // Map for asset classification (default = fiat).
+    // The fawazahmed0 currency-api returns all of these as lowercase keys in the same JSON response.
+    const CURRENCY_TYPE = {
+      BTC:'crypto',ETH:'crypto',USDT:'crypto',USDC:'crypto',BNB:'crypto',
+      SOL:'crypto',XRP:'crypto',ADA:'crypto',DOGE:'crypto',DOT:'crypto',
+      LTC:'crypto',AVAX:'crypto',LINK:'crypto',TRX:'crypto',MATIC:'crypto',
+      XAU:'metal',XAG:'metal',XPT:'metal',XPD:'metal',
+    };
+    function assetType(code) { return CURRENCY_TYPE[code] || 'fiat'; }
+
+    const POPULAR = new Set([
+      'USD','EUR','GBP','JPY','CHF','CNY','UAH','CAD','AUD','INR',
+      'BRL','KRW','MXN','RUB','TRY','SGD','HKD','NOK','SEK','PLN',
+      'NZD','ZAR','THB','DKK','TWD','SAR','AED','MYR','PHP','IDR',
+    ]);
+
+    const COLORS = [
+      '#60a5fa','#f472b6','#fb923c','#34d399','#c084fc','#fbbf24','#38bdf8',
+      '#f87171','#a78bfa','#2dd4bf','#e879f9','#84cc16','#fb7185','#22d3ee',
+      '#facc15','#818cf8','#4ade80','#f97316','#06b6d4','#ec4899',
+    ];
+
+    function getColor(code) {
+      let hash = 0;
+      for (let i = 0; i < code.length; i++) hash = code.charCodeAt(i) + ((hash << 5) - hash);
+      return COLORS[Math.abs(hash) % COLORS.length];
+    }
+
+    /* ═══════════════════════════════════
+       TAB SWITCHING
+    ═══════════════════════════════════ */
+    function switchTab(tab) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+      document.getElementById('tab-' + tab).classList.add('active');
+      document.querySelector(`.tab-btn[onclick*="${tab}"]`).classList.add('active');
+      STORE.save({ tab });
+      if (tab === 'converter') populateConverterSelects();
+    }
+
+    /* ═══════════════════════════════════
+       PERSISTENT STATE (localStorage)
+    ═══════════════════════════════════ */
+    const STORAGE_KEY = 'cx-state-v1';
+    const STORE = {
+      load() {
+        try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; }
+        catch { return {}; }
+      },
+      save(patch) {
+        const cur = STORE.load();
+        const next = { ...cur, ...patch };
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); }
+        catch {}
+      },
+    };
+    const _persisted = STORE.load();
+
+    /* ═══════════════════════════════════
+       I18N (English / Ukrainian)
+       ─────────────────────────────────
+       Stored under its own localStorage key "cx-lang" so the React map app
+       can read the same preference. Format: 'en' | 'uk'.
+    ═══════════════════════════════════ */
+    const LANG_KEY = 'cx-lang';
+    const I18N = {
+      en: {
+        'live.badge': 'Live Exchange Rates',
+        'header.title': 'Currency Exchange',
+        'header.subtitle': 'Real-time rates & converter',
+        'tab.rates': 'All Rates',
+        'tab.converter': 'Converter',
+        'tab.map': 'Global Map',
+        'ctrl.base': 'Base:',
+        'search.placeholder': 'Search currency...',
+        'asset.all': 'All',
+        'asset.fiat': 'Fiat',
+        'asset.crypto': 'Crypto',
+        'asset.metal': 'Metals',
+        'section.favorites': '★ Favorites',
+        'section.popular': 'Popular Currencies',
+        'section.all': 'All Currencies',
+        'card.per': 'per 1 {base}',
+        'card.close': 'Click the row above to close',
+        'detail.loading': 'Loading historical data',
+        'detail.failed': 'Failed to load historical data',
+        'detail.empty': 'No historical data available',
+        'detail.change': 'Change',
+        'detail.min': 'Min',
+        'detail.max': 'Max',
+        'count.currencies': '{n} currencies',
+        'count.empty': 'No currencies match your filters',
+        'error.title': 'Unable to load rates',
+        'error.retry': 'Try Again',
+        'updated.prefix': 'Updated',
+        'updated.at': 'at',
+        'conv.title': 'Currency Converter',
+        'conv.from': 'From',
+        'conv.to': 'To',
+        'conv.swap': 'Swap currencies',
+        'conv.empty': 'Enter an amount to convert',
+        'conv.dash': '-',
+        'conv.working': 'Converting...',
+        'conv.error': 'Error',
+        'conv.errorBody': 'Could not fetch exchange rate',
+        'auth.signIn': 'Sign in',
+        'auth.register': 'Register',
+        'auth.welcomeBack': 'Welcome back',
+        'auth.createAccount': 'Create your account',
+        'auth.subSignIn': 'Sign in to save your favorites and preferences.',
+        'auth.subRegister': 'Pick a name and password — your data stays on this device.',
+        'auth.btnSignIn': 'Sign in',
+        'auth.btnCreate': 'Create account',
+        'auth.name': 'Name',
+        'auth.namePh': 'Your name',
+        'auth.email': 'Email',
+        'auth.emailPh': 'you@example.com',
+        'auth.password': 'Password',
+        'auth.passwordPh': 'At least 6 characters',
+        'auth.note1': 'Demo accounts are stored locally in your browser.',
+        'auth.note2': 'Passwords are hashed with SHA-256 via the Web Crypto API.',
+        'auth.close': 'Close',
+        'auth.logout': 'Logout',
+        'auth.errEmail': 'Please enter a valid email address.',
+        'auth.errPassword': 'Password must be at least 6 characters.',
+        'auth.errName': 'Please enter your name.',
+        'auth.errExists': 'An account with that email already exists.',
+        'auth.errCreds': 'Email or password is incorrect.',
+        'auth.errGeneric': 'Something went wrong. Please try again.',
+        'auth.okCreated': 'Account created. Welcome!',
+        'auth.okSignedIn': 'Signed in as {name}.',
+        'auth.signedInAs': 'Signed in as {email}',
+        'ai.title': 'AI Assistant',
+        'ai.subKey': 'Paste your API key to chat with AI, or skip to use offline mode. Key stays in your browser only.',
+        'ai.provider': 'Provider',
+        'ai.apiKey': 'API Key',
+        'ai.model': 'Model',
+        'ai.connect': 'Connect',
+        'ai.skip': 'Skip',
+        'ai.online': 'Online',
+        'ai.offline': 'Offline mode',
+        'ai.clear': 'Clear',
+        'ai.key': 'Key',
+        'ai.welcomeTitle': 'Ask me anything',
+        'ai.welcomeBody': 'Questions about currencies, finance, or anything else.',
+        'ai.sugg1': 'What affects EUR/USD?',
+        'ai.sugg2': 'Explain forex trading',
+        'ai.sugg3': 'Why is JPY weakening?',
+        'ai.sugg4': 'Best currency to invest in?',
+        'ai.inputPh': 'Ask about currencies...',
+        'lang.toUk': 'Switch to Ukrainian',
+        'lang.toEn': 'Switch to English',
+      },
+      uk: {
+        'live.badge': 'Курси валют у реальному часі',
+        'header.title': 'Обмін валют',
+        'header.subtitle': 'Курси та конвертер у реальному часі',
+        'tab.rates': 'Усі курси',
+        'tab.converter': 'Конвертер',
+        'tab.map': 'Глобальна мапа',
+        'ctrl.base': 'Базова:',
+        'search.placeholder': 'Пошук валюти...',
+        'asset.all': 'Усі',
+        'asset.fiat': 'Фіат',
+        'asset.crypto': 'Крипто',
+        'asset.metal': 'Метали',
+        'section.favorites': '★ Обране',
+        'section.popular': 'Популярні валюти',
+        'section.all': 'Усі валюти',
+        'card.per': 'за 1 {base}',
+        'card.close': 'Клацніть рядок зверху, щоб закрити',
+        'detail.loading': 'Завантаження історичних даних',
+        'detail.failed': 'Не вдалося завантажити історичні дані',
+        'detail.empty': 'Історичні дані відсутні',
+        'detail.change': 'Зміна',
+        'detail.min': 'Мін',
+        'detail.max': 'Макс',
+        'count.currencies': '{n} валют',
+        'count.empty': 'Жодна валюта не відповідає фільтрам',
+        'error.title': 'Не вдалося завантажити курси',
+        'error.retry': 'Спробувати ще раз',
+        'updated.prefix': 'Оновлено',
+        'updated.at': 'о',
+        'conv.title': 'Конвертер валют',
+        'conv.from': 'З',
+        'conv.to': 'У',
+        'conv.swap': 'Поміняти місцями',
+        'conv.empty': 'Введіть суму для конвертації',
+        'conv.dash': '-',
+        'conv.working': 'Конвертація...',
+        'conv.error': 'Помилка',
+        'conv.errorBody': 'Не вдалося отримати курс',
+        'auth.signIn': 'Увійти',
+        'auth.register': 'Реєстрація',
+        'auth.welcomeBack': 'З поверненням',
+        'auth.createAccount': 'Створіть акаунт',
+        'auth.subSignIn': 'Увійдіть, щоб зберегти обране та налаштування.',
+        'auth.subRegister': 'Оберіть імʼя та пароль — ваші дані лишаються на цьому пристрої.',
+        'auth.btnSignIn': 'Увійти',
+        'auth.btnCreate': 'Створити акаунт',
+        'auth.name': 'Імʼя',
+        'auth.namePh': 'Ваше імʼя',
+        'auth.email': 'Електронна пошта',
+        'auth.emailPh': 'you@example.com',
+        'auth.password': 'Пароль',
+        'auth.passwordPh': 'Щонайменше 6 символів',
+        'auth.note1': 'Демо-акаунти зберігаються локально у вашому браузері.',
+        'auth.note2': 'Паролі хешуються алгоритмом SHA-256 через Web Crypto API.',
+        'auth.close': 'Закрити',
+        'auth.logout': 'Вийти',
+        'auth.errEmail': 'Введіть коректну електронну адресу.',
+        'auth.errPassword': 'Пароль має містити щонайменше 6 символів.',
+        'auth.errName': 'Введіть ваше імʼя.',
+        'auth.errExists': 'Акаунт із такою поштою вже існує.',
+        'auth.errCreds': 'Невірна пошта або пароль.',
+        'auth.errGeneric': 'Щось пішло не так. Спробуйте ще раз.',
+        'auth.okCreated': 'Акаунт створено. Вітаємо!',
+        'auth.okSignedIn': 'Ви увійшли як {name}.',
+        'auth.signedInAs': 'Ви увійшли як {email}',
+        'ai.title': 'AI-помічник',
+        'ai.subKey': 'Вставте API-ключ для чату з AI, або пропустіть, щоб користуватися офлайн-режимом. Ключ зберігається лише у вашому браузері.',
+        'ai.provider': 'Провайдер',
+        'ai.apiKey': 'API-ключ',
+        'ai.model': 'Модель',
+        'ai.connect': 'Підключити',
+        'ai.skip': 'Пропустити',
+        'ai.online': 'Онлайн',
+        'ai.offline': 'Офлайн-режим',
+        'ai.clear': 'Очистити',
+        'ai.key': 'Ключ',
+        'ai.welcomeTitle': 'Запитайте що завгодно',
+        'ai.welcomeBody': 'Питання про валюти, фінанси чи будь-що інше.',
+        'ai.sugg1': 'Що впливає на EUR/USD?',
+        'ai.sugg2': 'Поясни торгівлю на форексі',
+        'ai.sugg3': 'Чому слабшає єна?',
+        'ai.sugg4': 'У яку валюту краще інвестувати?',
+        'ai.inputPh': 'Запитайте про валюти...',
+        'lang.toUk': 'Перемкнути на українську',
+        'lang.toEn': 'Switch to English',
+      },
+    };
+
+    let currentLang = (function () {
+      try {
+        const saved = localStorage.getItem(LANG_KEY);
+        if (saved === 'en' || saved === 'uk') return saved;
+      } catch {}
+      return (navigator.language || 'en').toLowerCase().startsWith('uk') ? 'uk' : 'en';
+    })();
+
+    function t(key, vars) {
+      const raw = (I18N[currentLang] && I18N[currentLang][key]) || I18N.en[key] || key;
+      if (!vars) return raw;
+      return raw.replace(/\{(\w+)\}/g, (_, k) => (k in vars ? String(vars[k]) : `{${k}}`));
+    }
+
+    /** Walk static elements with data-i18n / data-i18n-attr and apply translations. */
+    function applyI18n() {
+      document.documentElement.setAttribute('lang', currentLang);
+      // Plain text content
+      document.querySelectorAll('[data-i18n]').forEach((el) => {
+        el.textContent = t(el.dataset.i18n);
+      });
+      // Attribute translations, e.g. data-i18n-attr="placeholder:search.placeholder"
+      // (supports multiple, comma-separated)
+      document.querySelectorAll('[data-i18n-attr]').forEach((el) => {
+        el.dataset.i18nAttr.split(',').forEach((spec) => {
+          const [attr, key] = spec.split(':').map((s) => s.trim());
+          if (attr && key) el.setAttribute(attr, t(key));
+        });
+      });
+    }
+
+    function setLang(lang) {
+      if (lang !== 'en' && lang !== 'uk') return;
+      currentLang = lang;
+      try { localStorage.setItem(LANG_KEY, lang); } catch {}
+      applyI18n();
+      // Re-render dynamic content that bakes text via JS:
+      if (typeof filterCards === 'function' && currentRates) filterCards();
+      if (typeof convert === 'function') convert();
+      if (typeof renderAuthUI === 'function') renderAuthUI();
+      if (typeof updateProviderUI === 'function') updateProviderUI();
+      if (typeof switchAuthMode === 'function') switchAuthMode(authMode || 'signin');
+    }
+
+    function toggleLang() {
+      setLang(currentLang === 'en' ? 'uk' : 'en');
+    }
+
+    /* ═══════════════════════════════════
+       EXCHANGE RATES
+    ═══════════════════════════════════ */
+    let baseCurrency = _persisted.base || 'USD';
+    let currentRates = {};
+    let allRateKeys = [];
+    let historyCache = {};
+    let favorites = new Set(_persisted.favorites || []);
+    let assetFilter = _persisted.assetFilter || 'all'; // all | fiat | crypto | metal
+
+    function toggleFavorite(code, ev) {
+      if (ev) ev.stopPropagation();
+      if (favorites.has(code)) favorites.delete(code);
+      else favorites.add(code);
+      STORE.save({ favorites: Array.from(favorites) });
+      filterCards();
+    }
+
+    function setAssetFilter(type) {
+      assetFilter = type;
+      STORE.save({ assetFilter: type });
+      document.querySelectorAll('.asset-pill').forEach(p => {
+        p.classList.toggle('active', p.dataset.type === type);
+      });
+      filterCards();
+    }
+
+    // Locale-aware number formatter (per Intl) with sensible fallback.
+    const _fmtCache = {};
+    function formatAmount(value, code) {
+      const key = code || '_';
+      if (!_fmtCache[key]) {
+        try {
+          _fmtCache[key] = new Intl.NumberFormat(navigator.language || 'en-US', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: value >= 10 ? 2 : 6,
+          });
+        } catch { _fmtCache[key] = null; }
+      }
+      const f = _fmtCache[key];
+      if (f) return f.format(value);
+      return value >= 10 ? value.toFixed(2) : value.toFixed(6);
+    }
+
+    function generateSparkline(rate, color) {
+      const points = [];
+      const volatility = rate * 0.008;
+      for (let i = 0; i < 20; i++) points.push(rate + (Math.random() - 0.5) * volatility);
+      points[points.length - 1] = rate;
+      const min = Math.min(...points), max = Math.max(...points), range = max - min || 1;
+      const w = 80, h = 36, pad = 4;
+      const coords = points.map((p, i) => `${(i/(points.length-1))*w},${pad+((max-p)/range)*(h-pad*2)}`);
+      return `<svg viewBox="0 0 ${w} ${h}" fill="none"><defs><linearGradient id="g-${color.replace('#','')}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${color}" stop-opacity="0.3"/><stop offset="100%" stop-color="${color}" stop-opacity="0"/></linearGradient></defs><path d="M${coords.join(' L')}" stroke="${color}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M0,${h} L${coords.join(' L')} L${w},${h} Z" fill="url(#g-${color.replace('#','')})" opacity="0.5"/></svg>`;
+    }
+
+    function formatRate(rate) {
+      if (rate >= 1000) return rate.toFixed(0);
+      if (rate >= 10) return rate.toFixed(2);
+      if (rate >= 1) return rate.toFixed(4);
+      return rate.toFixed(6);
+    }
+
+    function renderCards(rates) {
+      currentRates = rates;
+
+      // Build sorted list of currencies (exclude base)
+      allRateKeys = Object.keys(rates)
+        .filter(k => k !== baseCurrency && rates[k] && rates[k] > 0)
+        .sort((a, b) => {
+          const aMeta = CURRENCY_META[a];
+          const bMeta = CURRENCY_META[b];
+          if (aMeta && !bMeta) return -1;
+          if (!aMeta && bMeta) return 1;
+          return a.localeCompare(b);
+        });
+
+      filterCards();
+    }
+
+    function buildCard(code, idx) {
+      const rate = currentRates[code];
+      if (!rate) return null;
+      const meta = CURRENCY_META[code] || { name: code, flag: '\u{1F4B1}' };
+      const color = getColor(code);
+      const isFav = favorites.has(code);
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.dataset.currency = code;
+      card.innerHTML = `
+        <div class="card-main">
+          <button class="fav-btn ${isFav ? 'is-fav' : ''}" title="${isFav ? 'Unpin' : 'Pin to favorites'}" data-fav="${code}">${isFav ? '★' : '☆'}</button>
+          <div class="rank">#${idx}</div>
+          <div class="flag-icon" style="background:${color}1f">${meta.flag}</div>
+          <div class="currency-info">
+            <div class="currency-code">${code}</div>
+            <div class="currency-name">${meta.name}</div>
+          </div>
+          <div class="sparkline-wrap">${generateSparkline(rate, color)}</div>
+          <div class="rate-section">
+            <div class="rate-value" style="color:${color}">${formatRate(rate)}</div>
+            <div class="rate-label">${t('card.per', { base: baseCurrency })}</div>
+          </div>
+        </div>
+        <div class="card-detail">
+          <div class="detail-divider"></div>
+          <div id="detail-${code}"></div>
+          <div class="detail-hint" data-close>${t('card.close')}</div>
+        </div>`;
+      const favBtn = card.querySelector('.fav-btn');
+      favBtn.addEventListener('click', (e) => toggleFavorite(code, e));
+      // Only toggle open/closed when clicking the summary row — leave the chart
+      // and toolbar inside .card-detail alone so users can interact with them freely.
+      card.querySelector('.card-main').addEventListener('click', (e) => {
+        if (e.target.closest('.fav-btn')) return;
+        toggleDetail(card, code);
+      });
+      card.querySelector('[data-close]').addEventListener('click', () => toggleDetail(card, code));
+      return card;
+    }
+
+    function updateAssetCounts() {
+      const counts = { all: 0, fiat: 0, crypto: 0, metal: 0 };
+      allRateKeys.forEach(c => {
+        counts.all++;
+        counts[assetType(c)]++;
+      });
+      const el = id => document.getElementById(id);
+      if (el('cnt-all')) el('cnt-all').textContent = counts.all;
+      if (el('cnt-fiat')) el('cnt-fiat').textContent = counts.fiat;
+      if (el('cnt-crypto')) el('cnt-crypto').textContent = counts.crypto;
+      if (el('cnt-metal')) el('cnt-metal').textContent = counts.metal;
+    }
+
+    function filterCards() {
+      const query = (document.getElementById('searchInput').value || '').toLowerCase().trim();
+      const wrapper = document.getElementById('cardsWrapper');
+      wrapper.innerHTML = '';
+
+      updateAssetCounts();
+
+      const filtered = allRateKeys.filter(code => {
+        if (assetFilter !== 'all' && assetType(code) !== assetFilter) return false;
+        if (!query) return true;
+        const meta = CURRENCY_META[code];
+        const name = meta ? meta.name.toLowerCase() : '';
+        return code.toLowerCase().includes(query) || name.includes(query);
+      });
+
+      document.getElementById('currencyCount').textContent = t('count.currencies', { n: filtered.length });
+
+      if (filtered.length === 0) {
+        wrapper.innerHTML = `<div class="no-results">${t('count.empty')}</div>`;
+        return;
+      }
+
+      const favList = filtered.filter(c => favorites.has(c));
+      const remaining = filtered.filter(c => !favorites.has(c));
+      const popularList = remaining.filter(c => POPULAR.has(c));
+      const otherList = remaining.filter(c => !POPULAR.has(c));
+
+      const renderSection = (title, list, startIdx) => {
+        if (list.length === 0) return startIdx;
+        const header = document.createElement('div');
+        header.className = 'section-header';
+        header.innerHTML = `<h2>${title}</h2><span class="section-badge">${list.length}</span><div class="section-line"></div>`;
+        wrapper.appendChild(header);
+        const grid = document.createElement('div');
+        grid.className = 'cards';
+        list.forEach(code => {
+          const card = buildCard(code, startIdx++);
+          if (card) grid.appendChild(card);
+        });
+        wrapper.appendChild(grid);
+        return startIdx;
+      };
+
+      let counter = 1;
+      counter = renderSection(t('section.favorites'), favList, counter);
+      counter = renderSection(t('section.popular'), popularList, counter);
+      counter = renderSection(t('section.all'), otherList, counter);
+    }
+
+    // ── Historical variation logic ──
+    function dateStr(d) { return d.toISOString().slice(0, 10); }
+
+    async function fetchHistoricalRate(date) {
+      const cacheKey = `${baseCurrency}-${date}`;
+      if (historyCache[cacheKey]) return historyCache[cacheKey];
+      const base = baseCurrency.toLowerCase();
+      const url = `https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@${date}/v1/currencies/${base}.json`;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error('Failed');
+      const data = await res.json();
+      historyCache[cacheKey] = data[base];
+      return data[base];
+    }
+
+    // Build a list of sample dates for a given range.
+    // Returns ~12-16 evenly-spaced points so we don't hammer the API.
+    function buildDateSeries(rangeKey) {
+      const cfg = {
+        '7d':  { days: 7,   points: 8  },
+        '30d': { days: 30,  points: 11 },
+        '90d': { days: 90,  points: 13 },
+        '1y':  { days: 365, points: 13 },
+      }[rangeKey];
+      const step = cfg.days / (cfg.points - 1);
+      const out = [];
+      // Start 1 day in the past — the API doesn't always have today's snapshot ready.
+      const end = new Date(); end.setDate(end.getDate() - 1);
+      for (let i = cfg.points - 1; i >= 0; i--) {
+        const d = new Date(end);
+        d.setDate(d.getDate() - Math.round(i * step));
+        out.push(dateStr(d));
+      }
+      return out;
+    }
+
+    // Active chart instances keyed by currency code, so we can destroy on collapse.
+    const _activeCharts = {};
+
+    function detailMarkup(code) {
+      return `
+        <div class="chart-toolbar">
+          <div class="range-pills" id="rng-${code}">
+            <button class="range-pill" data-range="7d">7D</button>
+            <button class="range-pill" data-range="30d">30D</button>
+            <button class="range-pill active" data-range="90d">90D</button>
+            <button class="range-pill" data-range="1y">1Y</button>
+          </div>
+          <div class="chart-stats" id="stats-${code}"></div>
+        </div>
+        <div class="chart-canvas-wrap">
+          <div class="chart-loading" id="cl-${code}">
+            ${t('detail.loading')}
+            <div class="dot-pulse"><span></span><span></span><span></span></div>
+          </div>
+          <canvas id="chart-${code}"></canvas>
+        </div>`;
+    }
+
+    async function renderChart(code, range) {
+      const codeKey = code.toLowerCase();
+      const color = getColor(code);
+      const dates = buildDateSeries(range);
+      const loadingEl = document.getElementById('cl-' + code);
+      const statsEl = document.getElementById('stats-' + code);
+      if (loadingEl) loadingEl.style.display = '';
+      if (statsEl) statsEl.innerHTML = '';
+
+      try {
+        const results = await Promise.all(dates.map(d => fetchHistoricalRate(d).catch(() => null)));
+        const series = [];
+        const labels = [];
+        results.forEach((r, i) => {
+          const v = r && r[codeKey];
+          if (typeof v === 'number' && v > 0) {
+            series.push(v);
+            labels.push(dates[i]);
+          }
+        });
+        if (series.length === 0) {
+          if (loadingEl) loadingEl.textContent = t('detail.empty');
+          return;
+        }
+
+        const first = series[0];
+        const last = series[series.length - 1];
+        const min = Math.min(...series);
+        const max = Math.max(...series);
+        const change = ((last - first) / first) * 100;
+        const sign = change >= 0 ? '+' : '';
+        const cls = change > 0.01 ? 'positive' : change < -0.01 ? 'negative' : '';
+
+        if (statsEl) {
+          statsEl.innerHTML = `
+            <span><span class="stat-label">${t('detail.change')}</span><span class="stat-val ${cls}">${sign}${change.toFixed(2)}%</span></span>
+            <span><span class="stat-label">${t('detail.min')}</span><span class="stat-val">${formatRate(min)}</span></span>
+            <span><span class="stat-label">${t('detail.max')}</span><span class="stat-val">${formatRate(max)}</span></span>
+          `;
+        }
+
+        const canvas = document.getElementById('chart-' + code);
+        if (!canvas) return;
+        // Destroy previous chart if re-rendering.
+        if (_activeCharts[code]) { _activeCharts[code].destroy(); delete _activeCharts[code]; }
+
+        const ctx = canvas.getContext('2d');
+        const grad = ctx.createLinearGradient(0, 0, 0, 280);
+        grad.addColorStop(0, color + '55');
+        grad.addColorStop(1, color + '00');
+
+        _activeCharts[code] = new Chart(ctx, {
+          type: 'line',
+          data: {
+            labels,
+            datasets: [{
+              label: `${code} per 1 ${baseCurrency}`,
+              data: series,
+              borderColor: color,
+              backgroundColor: grad,
+              borderWidth: 2,
+              fill: true,
+              tension: 0.35,
+              pointRadius: 0,
+              pointHoverRadius: 5,
+              pointHoverBackgroundColor: color,
+              pointHoverBorderColor: '#fff',
+              pointHoverBorderWidth: 2,
+            }],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                backgroundColor: 'rgba(15,15,30,0.95)',
+                borderColor: 'rgba(255,255,255,0.1)',
+                borderWidth: 1,
+                titleColor: '#94a3b8',
+                bodyColor: '#e2e8f0',
+                padding: 10,
+                displayColors: false,
+                callbacks: {
+                  label: (ctx) => `${formatRate(ctx.parsed.y)} ${code} per 1 ${baseCurrency}`,
+                },
+              },
+            },
+            scales: {
+              x: {
+                ticks: { color: '#475569', font: { size: 10 }, maxTicksLimit: 6 },
+                grid: { color: 'rgba(255,255,255,0.04)' },
+              },
+              y: {
+                ticks: { color: '#475569', font: { size: 10 }, callback: v => formatRate(v) },
+                grid: { color: 'rgba(255,255,255,0.04)' },
+              },
+            },
+          },
+        });
+        if (loadingEl) loadingEl.style.display = 'none';
+      } catch (err) {
+        if (loadingEl) {
+          loadingEl.style.color = '#f87171';
+          loadingEl.textContent = t('detail.failed');
+        }
+      }
+    }
+
+    async function toggleDetail(card, code) {
+      if (card.classList.contains('expanded')) {
+        card.classList.remove('expanded');
+        if (_activeCharts[code]) { _activeCharts[code].destroy(); delete _activeCharts[code]; }
+        return;
+      }
+      // Close any other expanded card (and destroy its chart).
+      document.querySelectorAll('.card.expanded').forEach(c => {
+        c.classList.remove('expanded');
+        const oc = c.dataset.currency;
+        if (_activeCharts[oc]) { _activeCharts[oc].destroy(); delete _activeCharts[oc]; }
+      });
+      card.classList.add('expanded');
+
+      const container = document.getElementById('detail-' + code);
+      container.innerHTML = detailMarkup(code);
+
+      // Wire up range pill clicks.
+      const pills = document.getElementById('rng-' + code);
+      pills.querySelectorAll('.range-pill').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          pills.querySelectorAll('.range-pill').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          renderChart(code, btn.dataset.range);
+        });
+      });
+
+      // Initial render with default range.
+      await renderChart(code, '90d');
+    }
+
+    function showError(msg) {
+      document.getElementById('cardsWrapper').innerHTML = `
+        <div class="error-box"><h3>${t('error.title')}</h3><p>${msg}</p>
+        <button class="retry-btn" onclick="fetchRates()">${t('error.retry')}</button></div>`;
+    }
+
+    async function fetchRates() {
+      try {
+        const base = baseCurrency.toLowerCase();
+        const res = await fetch(`https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/${base}.json`);
+        if (!res.ok) throw new Error('API returned ' + res.status);
+        const data = await res.json();
+        const rates = {};
+        for (const [k, v] of Object.entries(data[base])) {
+          rates[k.toUpperCase()] = v;
+        }
+        renderCards(rates);
+        const now = new Date();
+        const locale = currentLang === 'uk' ? 'uk-UA' : 'en-US';
+        document.getElementById('update-time').textContent =
+          `${t('updated.prefix')} ${now.toLocaleDateString(locale,{month:'short',day:'numeric',year:'numeric'})} ${t('updated.at')} ${now.toLocaleTimeString(locale,{hour:'2-digit',minute:'2-digit'})}`;
+      } catch (err) { showError(err.message); }
+    }
+
+    function setBase(code) {
+      baseCurrency = code;
+      historyCache = {};
+      STORE.save({ base: code });
+      document.getElementById('searchInput').value = '';
+      document.getElementById('cardsWrapper').innerHTML = '<div class="cards"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>';
+      fetchRates();
+    }
+
+    // Populate base selector dropdown
+    function populateBaseSelect() {
+      const sel = document.getElementById('baseSelect');
+      const popular = ['USD','EUR','GBP','JPY','CHF','CNY','UAH','CAD','AUD','INR','BRL','KRW','MXN','RUB','TRY','SGD','HKD','NOK','SEK','DKK','NZD','ZAR','THB','PLN','TWD','SAR','AED','MYR','PHP','IDR'];
+      const allCodes = Object.keys(CURRENCY_META).sort();
+
+      sel.innerHTML = '<optgroup label="Popular">' +
+        popular.map(c => {
+          const m = CURRENCY_META[c];
+          return m ? `<option value="${c}" ${c===baseCurrency?'selected':''}>${c} - ${m.name}</option>` : '';
+        }).join('') +
+        '</optgroup><optgroup label="All Currencies">' +
+        allCodes.filter(c => !popular.includes(c)).map(c => {
+          const m = CURRENCY_META[c];
+          return `<option value="${c}" ${c===baseCurrency?'selected':''}>${c} - ${m.name}</option>`;
+        }).join('') +
+        '</optgroup>';
+    }
+
+    /* ═══════════════════════════════════
+       CONVERTER
+    ═══════════════════════════════════ */
+    let converterRates = null;
+    let converterBase = null;
+
+    function populateConverterSelects() {
+      const fromSel = document.getElementById('convFrom');
+      const toSel = document.getElementById('convTo');
+      if (fromSel.options.length > 2) return; // already populated
+
+      const popular = ['USD','EUR','GBP','JPY','CHF','CNY','UAH','CAD','AUD','INR','BRL','KRW'];
+      const allCodes = Object.keys(CURRENCY_META).sort();
+
+      const buildOptions = (selected) => {
+        return '<optgroup label="Popular">' +
+          popular.map(c => {
+            const m = CURRENCY_META[c];
+            return m ? `<option value="${c}" ${c===selected?'selected':''}>${m.flag} ${c} - ${m.name}</option>` : '';
+          }).join('') +
+          '</optgroup><optgroup label="All Currencies">' +
+          allCodes.filter(c => !popular.includes(c)).map(c => {
+            const m = CURRENCY_META[c];
+            return `<option value="${c}" ${c===selected?'selected':''}>${m.flag} ${c} - ${m.name}</option>`;
+          }).join('') +
+          '</optgroup>';
+      };
+
+      fromSel.innerHTML = buildOptions('USD');
+      toSel.innerHTML = buildOptions('EUR');
+      convert();
+    }
+
+    async function getConverterRates(base) {
+      if (converterBase === base && converterRates) return converterRates;
+      const res = await fetch(`https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/${base.toLowerCase()}.json`);
+      if (!res.ok) throw new Error('Failed to fetch rates');
+      const data = await res.json();
+      converterRates = data[base.toLowerCase()];
+      converterBase = base;
+      return converterRates;
+    }
+
+    async function convert() {
+      const amount = parseFloat(document.getElementById('convAmount').value);
+      const from = document.getElementById('convFrom').value;
+      const to = document.getElementById('convTo').value;
+      const resultBox = document.getElementById('convResultAmount');
+      const labelBox = document.getElementById('convResultLabel');
+      const rateInfo = document.getElementById('convRateInfo');
+      const resultInput = document.getElementById('convResult');
+
+      if (!amount || isNaN(amount)) {
+        resultBox.textContent = t('conv.dash');
+        labelBox.textContent = t('conv.empty');
+        rateInfo.textContent = '';
+        resultInput.value = '';
+        return;
+      }
+
+      resultBox.textContent = t('conv.working');
+      labelBox.textContent = '';
+      rateInfo.textContent = '';
+
+      try {
+        const rates = await getConverterRates(from);
+        const rate = rates[to.toLowerCase()];
+        if (!rate) throw new Error('Rate not available');
+
+        const result = amount * rate;
+        const toMeta = CURRENCY_META[to] || { name: to, flag: '' };
+        const fromMeta = CURRENCY_META[from] || { name: from, flag: '' };
+
+        resultInput.value = result >= 10 ? result.toFixed(2) : result.toFixed(6);
+        const formatted = formatAmount(result, to);
+        resultBox.textContent = `${toMeta.flag} ${formatted} ${to}`;
+        labelBox.textContent = `${formatAmount(amount, from)} ${fromMeta.name} = ${formatted} ${toMeta.name}`;
+        rateInfo.textContent = `1 ${from} = ${formatRate(rate)} ${to}  |  1 ${to} = ${formatRate(1/rate)} ${from}`;
+      } catch (err) {
+        resultBox.textContent = t('conv.error');
+        labelBox.textContent = t('conv.errorBody');
+        rateInfo.textContent = '';
+        resultInput.value = '';
+      }
+    }
+
+    function swapCurrencies() {
+      const fromSel = document.getElementById('convFrom');
+      const toSel = document.getElementById('convTo');
+      const temp = fromSel.value;
+      fromSel.value = toSel.value;
+      toSel.value = temp;
+      converterRates = null;
+      converterBase = null;
+      convert();
+    }
+
+    /* ═══════════════════════════════════
+       INIT
+    ═══════════════════════════════════ */
+    // Apply the saved language to all data-i18n elements once the DOM is ready.
+    applyI18n();
+    // Restore asset filter pill UI
+    document.querySelectorAll('.asset-pill').forEach(p => {
+      p.classList.toggle('active', p.dataset.type === assetFilter);
+    });
+    // Restore last tab
+    if (_persisted.tab && _persisted.tab !== 'rates') {
+      switchTab(_persisted.tab);
+    }
+    populateBaseSelect();
+    fetchRates();
+    setInterval(fetchRates, 60000);
+
+    /* ═══════════════════════════════════
+       AI PANEL LOGIC
+    ═══════════════════════════════════ */
+    let AI_CONFIG = { provider: 'openai', apiKey: '', model: '' };
+    let conversation = [];
+    let isGenerating = false;
+
+    function openPanel() { document.body.classList.add('panel-open'); }
+    function closePanel() { document.body.classList.remove('panel-open'); }
+
+    const PROVIDERS = {
+      openai: {
+        models: [
+          { id: 'gpt-4o', name: 'GPT-4o (recommended)' },
+          { id: 'gpt-4o-mini', name: 'GPT-4o Mini (fast)' },
+        ],
+        info: 'Get key at <a href="https://platform.openai.com/api-keys" target="_blank">platform.openai.com</a>',
+        endpoint: 'https://api.openai.com/v1/chat/completions',
+        buildHeaders: k => ({ 'Content-Type':'application/json', 'Authorization':`Bearer ${k}` }),
+        buildBody: (m, msgs) => JSON.stringify({ model:m, messages:msgs, max_tokens:2048, temperature:0.7 }),
+        parseResponse: d => d.choices?.[0]?.message?.content || 'No response.',
+      },
+      anthropic: {
+        models: [
+          { id: 'claude-sonnet-4-6-20250514', name: 'Claude Sonnet 4.6' },
+          { id: 'claude-haiku-4-5-20251001', name: 'Claude Haiku 4.5 (fast)' },
+        ],
+        info: 'Get key at <a href="https://console.anthropic.com/settings/keys" target="_blank">console.anthropic.com</a>',
+        endpoint: 'https://api.anthropic.com/v1/messages',
+        buildHeaders: k => ({ 'Content-Type':'application/json','x-api-key':k,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true' }),
+        buildBody: (m, msgs) => JSON.stringify({ model:m, max_tokens:2048, messages:msgs }),
+        parseResponse: d => d.content?.map(b=>b.text).join('') || 'No response.',
+      },
+    };
+
+    function updateProviderUI() {
+      const p = document.getElementById('providerSelect').value;
+      const info = PROVIDERS[p];
+      document.getElementById('providerInfo').innerHTML = info.info;
+      document.getElementById('modelSelect').innerHTML = info.models.map(m=>`<option value="${m.id}">${m.name}</option>`).join('');
+      document.getElementById('apiKeyInput').placeholder = p === 'anthropic' ? 'sk-ant-api03-...' : 'sk-proj-...';
+      validateSetup();
+    }
+
+    function validateSetup() {
+      document.getElementById('startBtn').disabled = document.getElementById('apiKeyInput').value.trim().length < 10;
+    }
+    document.getElementById('apiKeyInput').addEventListener('input', validateSetup);
+
+    function startChat() {
+      const key = document.getElementById('apiKeyInput').value.trim();
+      if (key.length < 10) { document.getElementById('setupError').textContent = 'Enter a valid API key.'; return; }
+      AI_CONFIG = { provider: document.getElementById('providerSelect').value, apiKey: key, model: document.getElementById('modelSelect').value };
+      showChatView();
+      document.getElementById('modelLabel').textContent = AI_CONFIG.model;
+    }
+
+    function skipSetup() {
+      AI_CONFIG = { provider: 'local', apiKey: '', model: 'Offline' };
+      showChatView();
+      document.getElementById('modelLabel').textContent = 'Offline Mode';
+    }
+
+    function showChatView() {
+      document.getElementById('panelSetup').classList.add('hidden');
+      document.getElementById('panelChat').classList.add('active');
+      document.getElementById('userInput').focus();
+    }
+
+    function changeKey() {
+      AI_CONFIG = { provider:'openai', apiKey:'', model:'' };
+      conversation = [];
+      document.getElementById('panelChat').classList.remove('active');
+      document.getElementById('panelSetup').classList.remove('hidden');
+      document.getElementById('apiKeyInput').value = '';
+      document.getElementById('setupError').textContent = '';
+      clearChat();
+      validateSetup();
+    }
+
+    function useSuggestion(el) {
+      document.getElementById('userInput').value = el.textContent;
+      sendMessage();
+    }
+
+    function handleKey(e) {
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+    }
+
+    function autoGrow(el) {
+      el.style.height = 'auto';
+      el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+    }
+
+    function addMessage(role, text) {
+      const container = document.getElementById('chatMessages');
+      const welcome = document.getElementById('chatWelcome');
+      if (!welcome.classList.contains('hidden')) {
+        welcome.classList.add('hidden');
+        container.classList.remove('hidden');
+      }
+      const msg = document.createElement('div');
+      msg.className = `pmsg ${role === 'user' ? 'user' : 'ai'}`;
+      if (role === 'user') {
+        msg.textContent = text;
+      } else {
+        msg.innerHTML = `<div class="pmsg-label">Assistant</div><div class="pmsg-body"></div>`;
+        msg.querySelector('.pmsg-body').textContent = text;
+      }
+      container.insertBefore(msg, document.getElementById('chatTyping'));
+      container.scrollTop = container.scrollHeight;
+    }
+
+    async function sendMessage() {
+      const input = document.getElementById('userInput');
+      const text = input.value.trim();
+      if (!text || isGenerating) return;
+      isGenerating = true;
+      document.getElementById('sendBtn').disabled = true;
+      input.value = ''; input.style.height = 'auto';
+      addMessage('user', text);
+      conversation.push({ role:'user', content: text });
+      const typing = document.getElementById('chatTyping');
+      typing.classList.add('active');
+      document.getElementById('chatMessages').scrollTop = document.getElementById('chatMessages').scrollHeight;
+
+      try {
+        let reply;
+        if (AI_CONFIG.provider === 'local') {
+          await new Promise(r => setTimeout(r, 500 + Math.random() * 700));
+          reply = generateLocalReply(text);
+        } else {
+          const prov = PROVIDERS[AI_CONFIG.provider];
+          const res = await fetch(prov.endpoint, {
+            method: 'POST',
+            headers: prov.buildHeaders(AI_CONFIG.apiKey),
+            body: prov.buildBody(AI_CONFIG.model, conversation),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error?.message || data.message || JSON.stringify(data));
+          reply = prov.parseResponse(data);
+        }
+        conversation.push({ role:'assistant', content: reply });
+        addMessage('assistant', reply);
+      } catch (err) {
+        addMessage('assistant', 'Error: ' + err.message);
+      } finally {
+        typing.classList.remove('active');
+        isGenerating = false;
+        document.getElementById('sendBtn').disabled = false;
+        input.focus();
+      }
+    }
+
+    function clearChat() {
+      conversation = [];
+      document.getElementById('chatMessages').innerHTML = '<div class="panel-typing" id="chatTyping"><span></span><span></span><span></span></div>';
+      document.getElementById('chatMessages').classList.add('hidden');
+      document.getElementById('chatWelcome').classList.remove('hidden');
+    }
+
+    function generateLocalReply(input) {
+      const q = input.toLowerCase().trim();
+      if (/^(hi|hello|hey|greetings|sup|yo)\b/.test(q))
+        return pick(["Hello! I'm in offline mode. I can answer basic questions about currencies, do math, and chat. For full AI answers, click \"Key\" to add your API key.", "Hey! I'm your offline assistant. Ask me anything about currencies or finance!"]);
+      if (/how are you/.test(q)) return "I'm doing great! Watching the markets for you. How can I help?";
+      if (/who are you|what are you/.test(q)) return "I'm an offline assistant built into this dashboard. For smarter answers, add your API key via the \"Key\" button!";
+      if (/what('s| is) the (time|date)|today/.test(q)) {
+        const now = new Date();
+        return `It's ${now.toLocaleDateString('en-US',{weekday:'long',year:'numeric',month:'long',day:'numeric'})} at ${now.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'})}.`;
+      }
+      if (/^[\d\s+\-*/().,%^]+$/.test(q) || /^(what('s| is)|calculate|compute)\s/.test(q)) {
+        try {
+          const expr = input.replace(/^(what('s| is)|calculate|compute)\s*/i,'').trim();
+          const sanitized = expr.replace(/[^0-9+\-*/().%\s]/g,'');
+          if (sanitized.length > 0) {
+            const result = Function('"use strict"; return (' + sanitized + ')')();
+            if (typeof result === 'number' && isFinite(result)) return `${expr} = ${result}`;
+          }
+        } catch(e) {}
+        return "Couldn't calculate that. Try \"2 + 2\" or \"(15 * 3) / 5\".";
+      }
+      if (/convert|how much/.test(q)) return "Use the Converter tab to convert between any currencies in real-time! Click the \"Converter\" tab at the top.";
+      if (/forex|trading|exchange|market/.test(q)) return "The forex market is the largest financial market, with ~$7.5 trillion daily volume. Major pairs (EUR/USD, GBP/USD, USD/JPY) are most liquid. Key drivers: interest rates, economic data, geopolitics, and central bank policy.";
+      if (/invest|best currency|buy/.test(q)) return "Currency investment depends on your risk tolerance and outlook. Strong economies with rising rates tend to strengthen currencies. Diversification is key. Note: this is not financial advice!";
+      if (/joke|funny/.test(q)) return pick(["Why did the currency go to therapy? Because it had too many issues with its value!", "A forex trader's favorite time? When the market is *current*.", "What did EUR say to USD? 'You're not worth as much as you think!'"]);
+      if (/help|what can you do/.test(q)) return "In offline mode I can:\n\n\u2022 Answer questions about currencies\n\u2022 Explain forex basics\n\u2022 Do math calculations\n\u2022 Chat casually\n\nFor detailed AI-powered analysis, click \"Key\" to add your API key.";
+      if (/thank|thanks/.test(q)) return pick(["You're welcome!", "Happy to help!", "Anytime!"]);
+      if (/bye|goodbye/.test(q)) return pick(["Goodbye! Happy trading!", "See you! Keep watching those rates."]);
+      return pick([
+        `That's a great question! In offline mode my knowledge is limited. Click "Key" to connect GPT or Claude for detailed answers.`,
+        `I'd love to give you a thorough answer! Add your API key via the "Key" button for full AI-powered responses.`,
+      ]);
+    }
+
+    function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+    updateProviderUI();
+
+    /* ═══════════════════════════════════
+       FAKE AUTH (client-side only)
+       ─────────────────────────────────
+       Users + session live in localStorage. Passwords are SHA-256 hashed
+       via the Web Crypto API — NOT real security (anyone with access to
+       the browser storage can dump them), just enough to demonstrate the
+       registration / login flow for a diploma project.
+    ═══════════════════════════════════ */
+    const AUTH_USERS_KEY = 'cx-users-v1';
+    const AUTH_SESSION_KEY = 'cx-session-v1';
+    let authMode = 'signin'; // 'signin' | 'register'
+
+    async function hashPassword(plain) {
+      // Prefer Web Crypto SHA-256. Fall back to a simple djb2 mix if the
+      // subtle crypto API isn't available (e.g. some browsers on file://).
+      if (window.crypto && crypto.subtle && crypto.subtle.digest) {
+        try {
+          const buf = new TextEncoder().encode(plain);
+          const hash = await crypto.subtle.digest('SHA-256', buf);
+          return 'sha256:' + Array.from(new Uint8Array(hash))
+            .map(b => b.toString(16).padStart(2, '0')).join('');
+        } catch {}
+      }
+      let h = 5381;
+      for (let i = 0; i < plain.length; i++) h = ((h << 5) + h + plain.charCodeAt(i)) | 0;
+      return 'djb2:' + (h >>> 0).toString(16);
+    }
+
+    function readUsers() {
+      try { return JSON.parse(localStorage.getItem(AUTH_USERS_KEY)) || []; }
+      catch { return []; }
+    }
+    function writeUsers(list) {
+      localStorage.setItem(AUTH_USERS_KEY, JSON.stringify(list));
+    }
+    function readSession() {
+      try { return JSON.parse(localStorage.getItem(AUTH_SESSION_KEY)); }
+      catch { return null; }
+    }
+    function writeSession(s) {
+      if (s) localStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(s));
+      else localStorage.removeItem(AUTH_SESSION_KEY);
+    }
+
+    function isValidEmail(s) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s); }
+    function initialsFor(name, email) {
+      const src = (name && name.trim()) || (email || '?').split('@')[0];
+      const parts = src.trim().split(/\s+/);
+      return ((parts[0]?.[0] || '') + (parts[1]?.[0] || '')).toUpperCase() || src.slice(0, 2).toUpperCase();
+    }
+
+    function openAuth(mode) {
+      switchAuthMode(mode || 'signin');
+      document.getElementById('authError').textContent = '';
+      document.getElementById('authSuccess').textContent = '';
+      document.getElementById('authForm').reset();
+      document.getElementById('authOverlay').classList.add('open');
+      setTimeout(() => document.getElementById('authEmail').focus(), 200);
+    }
+    function closeAuth() {
+      document.getElementById('authOverlay').classList.remove('open');
+    }
+    function switchAuthMode(mode) {
+      authMode = mode;
+      document.querySelectorAll('.auth-tab').forEach(tab => {
+        tab.classList.toggle('active', tab.dataset.mode === mode);
+      });
+      const isReg = mode === 'register';
+      document.getElementById('nameField').style.display = isReg ? '' : 'none';
+      document.getElementById('authTitle').textContent = isReg ? t('auth.createAccount') : t('auth.welcomeBack');
+      document.getElementById('authSubtitle').textContent = isReg ? t('auth.subRegister') : t('auth.subSignIn');
+      document.getElementById('authSubmit').textContent = isReg ? t('auth.btnCreate') : t('auth.btnSignIn');
+      document.getElementById('authPassword').setAttribute('autocomplete', isReg ? 'new-password' : 'current-password');
+      document.getElementById('authError').textContent = '';
+      document.getElementById('authSuccess').textContent = '';
+    }
+
+    async function submitAuth(ev) {
+      ev.preventDefault();
+      const email = document.getElementById('authEmail').value.trim().toLowerCase();
+      const password = document.getElementById('authPassword').value;
+      const name = document.getElementById('authName').value.trim();
+      const errEl = document.getElementById('authError');
+      const okEl = document.getElementById('authSuccess');
+      const submitBtn = document.getElementById('authSubmit');
+      errEl.textContent = '';
+      okEl.textContent = '';
+
+      if (!isValidEmail(email)) { errEl.textContent = t('auth.errEmail'); return; }
+      if (password.length < 6)  { errEl.textContent = t('auth.errPassword'); return; }
+
+      submitBtn.disabled = true;
+      try {
+        const users = readUsers();
+        const passHash = await hashPassword(password);
+
+        if (authMode === 'register') {
+          if (!name) { errEl.textContent = t('auth.errName'); return; }
+          if (users.some(u => u.email === email)) {
+            errEl.textContent = t('auth.errExists');
+            return;
+          }
+          users.push({ name, email, passHash, createdAt: Date.now() });
+          writeUsers(users);
+          writeSession({ email, since: Date.now() });
+          okEl.textContent = t('auth.okCreated');
+          renderAuthUI();
+          setTimeout(closeAuth, 700);
+        } else {
+          const user = users.find(u => u.email === email);
+          if (!user || user.passHash !== passHash) {
+            errEl.textContent = t('auth.errCreds');
+            return;
+          }
+          writeSession({ email, since: Date.now() });
+          okEl.textContent = t('auth.okSignedIn', { name: user.name });
+          renderAuthUI();
+          setTimeout(closeAuth, 500);
+        }
+      } catch (e) {
+        errEl.textContent = t('auth.errGeneric');
+      } finally {
+        submitBtn.disabled = false;
+      }
+    }
+
+    function logoutUser() {
+      writeSession(null);
+      renderAuthUI();
+    }
+
+    function currentUser() {
+      const s = readSession();
+      if (!s) return null;
+      return readUsers().find(u => u.email === s.email) || null;
+    }
+
+    function renderAuthUI() {
+      const corner = document.getElementById('authCorner');
+      const user = currentUser();
+      // Always include the language flag as the first child — click flips EN ⇄ UK.
+      const otherFlag = currentLang === 'en' ? '\u{1F1FA}\u{1F1E6}' : '\u{1F1EC}\u{1F1E7}';
+      const langTip = currentLang === 'en' ? t('lang.toUk') : t('lang.toEn');
+      const langBtn = `<button class="lang-flag-btn" onclick="toggleLang()" title="${langTip}" aria-label="${langTip}">${otherFlag}</button>`;
+      if (user) {
+        corner.innerHTML = `${langBtn}
+          <div class="user-pill" title="${t('auth.signedInAs', { email: user.email })}">
+            <div class="user-avatar">${initialsFor(user.name, user.email)}</div>
+            <div class="user-name">${user.name}</div>
+            <button class="user-logout" onclick="logoutUser()">${t('auth.logout')}</button>
+          </div>`;
+      } else {
+        corner.innerHTML = `${langBtn}<button class="btn-signin" onclick="openAuth('signin')">${t('auth.signIn')}</button>`;
+      }
+    }
+
+    // Close modal on Escape.
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeAuth();
+    });
+
+    renderAuthUI();
+  </script>
+</body>
+</html>

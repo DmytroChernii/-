@@ -1,0 +1,58 @@
+.world-map {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.world-map svg {
+  display: block;
+}
+
+.map-hover-chip {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 8px 16px;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  backdrop-filter: var(--blur);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  pointer-events: none;
+  animation: fadeIn 0.2s var(--ease);
+  z-index: 5;
+}
+@keyframes fadeIn {
+  from { opacity: 0; transform: translate(-50%, -4px); }
+  to   { opacity: 1; transform: translate(-50%, 0); }
+}
+
+.map-zoom-controls {
+  position: absolute;
+  bottom: 24px;
+  right: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  z-index: 5;
+}
+.map-zoom-controls button {
+  width: 38px;
+  height: 38px;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  backdrop-filter: var(--blur);
+  color: var(--text);
+  font-size: 18px;
+  font-weight: 600;
+  transition: all 0.2s var(--ease);
+}
+.map-zoom-controls button:hover {
+  background: var(--bg-elev-strong);
+  border-color: var(--accent);
+  color: var(--accent);
+}

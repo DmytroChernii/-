@@ -1,0 +1,30 @@
+.lang-toggle {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  backdrop-filter: var(--blur);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 17px;
+  line-height: 1;
+  transition: all 0.25s var(--ease);
+  cursor: pointer;
+  overflow: hidden;
+}
+.lang-toggle:hover {
+  border-color: var(--accent);
+  transform: scale(1.08);
+  box-shadow: 0 4px 16px var(--accent-glow);
+}
+.lang-toggle:active {
+  transform: scale(0.95);
+}
+.lang-flag {
+  display: inline-block;
+  transition: transform 0.4s var(--ease);
+  /* Slight letter-spacing-of-emoji centering trick */
+  transform: translateY(0);
+}

@@ -1,0 +1,121 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap&subset=cyrillic,latin');
+
+:root {
+  --font: 'Inter', system-ui, sans-serif;
+  --radius-card: 16px;
+  --radius-pill: 999px;
+  --radius-input: 12px;
+  --blur: blur(20px);
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-theme='dark'] {
+  --bg: #0a0a1a;
+  --bg-grad-1: rgba(59, 130, 246, 0.15);
+  --bg-grad-2: rgba(168, 85, 247, 0.12);
+  --bg-grad-3: rgba(16, 185, 129, 0.08);
+  --bg-elev: rgba(255, 255, 255, 0.03);
+  --bg-elev-strong: rgba(255, 255, 255, 0.06);
+  --border: rgba(255, 255, 255, 0.06);
+  --border-strong: rgba(255, 255, 255, 0.12);
+  --text: #e2e8f0;
+  --text-soft: #94a3b8;
+  --text-dim: #64748b;
+  --text-faint: #475569;
+  --accent: #60a5fa;
+  --accent-2: #6366f1;
+  --accent-glow: rgba(99, 102, 241, 0.35);
+  --positive: #34d399;
+  --negative: #f87171;
+  --warning: #fbbf24;
+  --map-fill: #1a2332;
+  --map-stroke: #0a0a1a;
+  --map-hover: #334155;
+  --map-selected: #60a5fa;
+  --shadow-panel: 0 30px 80px -20px rgba(0, 0, 0, 0.7);
+}
+
+[data-theme='light'] {
+  --bg: #f8fafc;
+  --bg-grad-1: rgba(37, 99, 235, 0.10);
+  --bg-grad-2: rgba(124, 58, 237, 0.08);
+  --bg-grad-3: rgba(5, 150, 105, 0.06);
+  --bg-elev: rgba(15, 23, 42, 0.03);
+  --bg-elev-strong: rgba(15, 23, 42, 0.06);
+  --border: rgba(15, 23, 42, 0.08);
+  --border-strong: rgba(15, 23, 42, 0.14);
+  --text: #0f172a;
+  --text-soft: #334155;
+  --text-dim: #64748b;
+  --text-faint: #94a3b8;
+  --accent: #2563eb;
+  --accent-2: #4f46e5;
+  --accent-glow: rgba(79, 70, 229, 0.2);
+  --positive: #059669;
+  --negative: #dc2626;
+  --warning: #d97706;
+  --map-fill: #e2e8f0;
+  --map-stroke: #f8fafc;
+  --map-hover: #cbd5e1;
+  --map-selected: #2563eb;
+  --shadow-panel: 0 30px 80px -20px rgba(15, 23, 42, 0.25);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body, #root {
+  height: 100%;
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  overflow: hidden;
+  transition: background 0.4s var(--ease), color 0.4s var(--ease);
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+input {
+  font-family: inherit;
+}
+
+/* Background gradient — animated, identical structure to the main app */
+.bg-gradient {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 80% 60% at 20% 30%, var(--bg-grad-1) 0%, transparent 70%),
+    radial-gradient(ellipse 60% 80% at 80% 70%, var(--bg-grad-2) 0%, transparent 70%),
+    radial-gradient(ellipse 50% 50% at 50% 50%, var(--bg-grad-3) 0%, transparent 70%);
+  animation: bgShift 12s ease-in-out infinite alternate;
+  transition: background 0.4s var(--ease);
+}
+@keyframes bgShift {
+  0%   { filter: hue-rotate(0deg); }
+  100% { filter: hue-rotate(30deg); }
+}
+
+/* Glass card — base utility */
+.glass {
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  backdrop-filter: var(--blur);
+  -webkit-backdrop-filter: var(--blur);
+}
+
+/* Skeleton shimmer */
+.skeleton {
+  background: linear-gradient(90deg, var(--bg-elev) 0%, var(--bg-elev-strong) 50%, var(--bg-elev) 100%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+  border-radius: 10px;
+}
+@keyframes shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}

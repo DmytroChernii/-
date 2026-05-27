@@ -1,0 +1,42 @@
+.metric-card {
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  transition: transform 0.25s var(--ease), border-color 0.25s;
+}
+.metric-card:hover {
+  border-color: var(--border-strong);
+  transform: translateY(-1px);
+}
+
+.metric-label {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
+}
+
+.metric-value {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.3px;
+}
+.metric-value.tone-positive { color: var(--positive); }
+.metric-value.tone-negative { color: var(--negative); }
+.metric-value.tone-warning  { color: var(--warning);  }
+.metric-value.tone-accent   { color: var(--accent);   }
+
+.metric-hint {
+  font-size: 11px;
+  color: var(--text-faint);
+  font-weight: 500;
+}
+
+.metric-skeleton {
+  height: 22px;
+  margin: 2px 0;
+}
